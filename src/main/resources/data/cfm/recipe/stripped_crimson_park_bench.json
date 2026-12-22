@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "park_bench",
+  "pattern": [
+    "PPP",
+    "PPP",
+    "L L"
+  ],
+  "key": {
+    "L": "minecraft:crimson_stem",
+    "P": "minecraft:stripped_crimson_stem"
+  },
+  "result": {
+    "id": "cfm:stripped_crimson_park_bench",
+    "count": 4
+  }
+}

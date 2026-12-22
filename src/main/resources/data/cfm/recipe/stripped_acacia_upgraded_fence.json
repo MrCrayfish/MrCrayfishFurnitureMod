@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "upgraded_fence",
+  "pattern": [
+    "LSL",
+    "LSL"
+  ],
+  "key": {
+    "L": "minecraft:stripped_acacia_log",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:stripped_acacia_upgraded_fence",
+    "count": 12
+  }
+}

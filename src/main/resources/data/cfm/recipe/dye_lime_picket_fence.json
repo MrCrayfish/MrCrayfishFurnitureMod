@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "picket_fence",
+  "pattern": [
+    "FFF",
+    "FDF",
+    "FFF"
+  ],
+  "key": {
+    "D": "#c:dyes/lime",
+    "F": "cfm:white_picket_fence"
+  },
+  "result": {
+    "id": "cfm:lime_picket_fence",
+    "count": 8
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:potato",
+  "result": {
+    "id": "minecraft:baked_potato"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SA",
+    "AS"
+  ],
+  "key": {
+    "A": "minecraft:andesite",
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "cfm:rock_path",
+    "count": 16
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_drawer",
+  "pattern": [
+    "SDS",
+    "CBC",
+    "CCC"
+  ],
+  "key": {
+    "B": "#c:chests/wooden",
+    "C": "minecraft:white_concrete",
+    "D": "#c:dyes/lime",
+    "S": "minecraft:terracotta"
+  },
+  "result": {
+    "id": "cfm:lime_kitchen_drawer",
+    "count": 4
+  }
+}

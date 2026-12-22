@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "trampoline",
+  "pattern": [
+    "WSW",
+    "I I",
+    "III"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "S": "#c:slime_balls",
+    "W": "minecraft:brown_wool"
+  },
+  "result": {
+    "id": "cfm:trampoline",
+    "components": {
+      "minecraft:block_entity_data": {
+        "id": "cfm:trampoline",
+        "Color": 12
+      }
+    }
+  }
+}

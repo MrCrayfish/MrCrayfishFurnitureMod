@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "crate",
+  "pattern": [
+    "LPL",
+    "P P",
+    "LPL"
+  ],
+  "key": {
+    "L": "minecraft:birch_log",
+    "P": "minecraft:birch_planks"
+  },
+  "result": {
+    "id": "cfm:birch_crate",
+    "count": 2
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "chair",
+  "pattern": [
+    "L  ",
+    "LLL",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:stripped_birch_log",
+    "P": "minecraft:birch_log"
+  },
+  "result": {
+    "id": "cfm:stripped_birch_chair",
+    "count": 4
+  }
+}

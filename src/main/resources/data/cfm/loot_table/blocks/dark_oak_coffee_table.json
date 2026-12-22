@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "cfm:dark_oak_coffee_table",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "count": 2.0,
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "cfm:dark_oak_coffee_table",
+                "state": {
+                  "tall": "true"
+                }
+              }
+            }
+          ],
+          "condition": {
+            "type": "minecraft:survives_explosion"
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "cfm:blocks/dark_oak_coffee_table"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_counter",
+  "pattern": [
+    "LLL",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "L": "minecraft:birch_log",
+    "P": "minecraft:birch_planks"
+  },
+  "result": {
+    "id": "cfm:birch_kitchen_counter",
+    "count": 8
+  }
+}

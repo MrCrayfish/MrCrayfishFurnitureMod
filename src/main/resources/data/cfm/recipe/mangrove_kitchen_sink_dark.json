@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_sink",
+  "pattern": [
+    "CIC",
+    "PBP",
+    "PPP"
+  ],
+  "key": {
+    "B": "minecraft:bucket",
+    "C": "minecraft:gray_concrete",
+    "I": "#c:ingots/iron",
+    "P": "minecraft:mangrove_planks"
+  },
+  "result": {
+    "id": "cfm:mangrove_kitchen_sink_dark",
+    "count": 2
+  }
+}

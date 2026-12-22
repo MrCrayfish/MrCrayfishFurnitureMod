@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "SSS",
+    "G  "
+  ],
+  "key": {
+    "C": "minecraft:white_concrete",
+    "G": "minecraft:light_gray_concrete",
+    "S": "#c:slime_balls"
+  },
+  "result": {
+    "id": "cfm:diving_board"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "picket_fence",
+  "pattern": [
+    "GGG",
+    "GDG",
+    "GGG"
+  ],
+  "key": {
+    "D": "#c:dyes/gray",
+    "G": "cfm:white_picket_gate"
+  },
+  "result": {
+    "id": "cfm:gray_picket_gate",
+    "count": 8
+  }
+}

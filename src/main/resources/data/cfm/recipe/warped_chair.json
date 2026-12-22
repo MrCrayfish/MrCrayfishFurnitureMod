@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "chair",
+  "pattern": [
+    "L  ",
+    "LLL",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:warped_stem",
+    "P": "minecraft:warped_planks"
+  },
+  "result": {
+    "id": "cfm:warped_chair",
+    "count": 4
+  }
+}

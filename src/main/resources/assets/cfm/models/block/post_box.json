@@ -1,10 +1,9 @@
 {
     "__comment": "Model generated using MrCrayfish's Model Creator (https://mrcrayfish.com/tools?id=mc)",
-    "render_type": "minecraft:cutout",
     "textures": {
         "particle": "minecraft:block/blue_concrete",
         "hole": "minecraft:block/gray_concrete",
-        "mail": "cfm:item/mail",
+        "mail": "cfm:block/mail",
         "metal": "minecraft:block/light_gray_concrete",
         "base": "minecraft:block/blue_concrete"
     },

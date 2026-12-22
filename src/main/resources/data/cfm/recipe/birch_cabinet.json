@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "cabinet",
+  "pattern": [
+    "PPL",
+    "P L",
+    "PPL"
+  ],
+  "key": {
+    "L": "minecraft:birch_log",
+    "P": "minecraft:birch_planks"
+  },
+  "result": {
+    "id": "cfm:birch_cabinet",
+    "count": 2
+  }
+}

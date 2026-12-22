@@ -1,0 +1,10 @@
+{
+  "type": "cfm:freezer_solidify",
+  "category": "misc",
+  "ingredient": "minecraft:packed_ice",
+  "result": {
+    "id": "minecraft:blue_ice"
+  },
+  "experience": 1.0,
+  "cookingtime": 4000
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_sink",
+  "pattern": [
+    "CIC",
+    "PBP",
+    "PPP"
+  ],
+  "key": {
+    "B": "minecraft:bucket",
+    "C": "minecraft:yellow_terracotta",
+    "I": "#c:ingots/iron",
+    "P": "minecraft:white_concrete"
+  },
+  "result": {
+    "id": "cfm:yellow_kitchen_sink",
+    "count": 2
+  }
+}

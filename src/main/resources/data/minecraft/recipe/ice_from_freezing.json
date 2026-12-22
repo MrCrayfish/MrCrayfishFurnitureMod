@@ -1,0 +1,10 @@
+{
+  "type": "cfm:freezer_solidify",
+  "category": "misc",
+  "ingredient": "minecraft:water_bucket",
+  "result": {
+    "id": "minecraft:ice"
+  },
+  "experience": 1.0,
+  "cookingtime": 1000
+}

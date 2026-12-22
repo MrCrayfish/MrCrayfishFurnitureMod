@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_counter",
+  "pattern": [
+    "LLL",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "L": "minecraft:jungle_log",
+    "P": "minecraft:jungle_planks"
+  },
+  "result": {
+    "id": "cfm:jungle_kitchen_counter",
+    "count": 8
+  }
+}

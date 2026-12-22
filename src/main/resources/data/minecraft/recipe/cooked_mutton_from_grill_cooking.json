@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:mutton",
+  "result": {
+    "id": "minecraft:cooked_mutton"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

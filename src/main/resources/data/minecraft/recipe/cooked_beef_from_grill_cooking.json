@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:beef",
+  "result": {
+    "id": "minecraft:cooked_beef"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

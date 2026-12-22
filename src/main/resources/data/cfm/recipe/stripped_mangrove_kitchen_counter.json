@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_counter",
+  "pattern": [
+    "LLL",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "L": "minecraft:mangrove_log",
+    "P": "minecraft:stripped_mangrove_log"
+  },
+  "result": {
+    "id": "cfm:stripped_mangrove_kitchen_counter",
+    "count": 8
+  }
+}

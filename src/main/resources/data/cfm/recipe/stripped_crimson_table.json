@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "table",
+  "pattern": [
+    "LLL",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "L": "minecraft:stripped_crimson_stem",
+    "P": "minecraft:crimson_stem"
+  },
+  "result": {
+    "id": "cfm:stripped_crimson_table",
+    "count": 4
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "blinds",
+  "pattern": [
+    "LLL",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "L": "minecraft:crimson_stem",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:crimson_blinds",
+    "count": 2
+  }
+}

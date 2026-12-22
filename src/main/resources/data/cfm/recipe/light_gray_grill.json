@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "grill",
+  "pattern": [
+    "TBT",
+    "I I",
+    "I I"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "I": "#c:ingots/iron",
+    "T": "minecraft:light_gray_terracotta"
+  },
+  "result": {
+    "id": "cfm:light_gray_grill"
+  }
+}

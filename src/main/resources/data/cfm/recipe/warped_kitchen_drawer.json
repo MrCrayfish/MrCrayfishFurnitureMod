@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_drawer",
+  "pattern": [
+    "LLL",
+    "PCP",
+    "PPP"
+  ],
+  "key": {
+    "C": "#c:chests/wooden",
+    "L": "minecraft:warped_stem",
+    "P": "minecraft:warped_planks"
+  },
+  "result": {
+    "id": "cfm:warped_kitchen_drawer",
+    "count": 4
+  }
+}

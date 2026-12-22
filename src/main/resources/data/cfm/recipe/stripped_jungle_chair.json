@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "chair",
+  "pattern": [
+    "L  ",
+    "LLL",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:stripped_jungle_log",
+    "P": "minecraft:jungle_log"
+  },
+  "result": {
+    "id": "cfm:stripped_jungle_chair",
+    "count": 4
+  }
+}

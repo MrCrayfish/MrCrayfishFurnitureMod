@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:porkchop",
+  "result": {
+    "id": "minecraft:cooked_porkchop"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

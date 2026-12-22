@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "cfm:trampoline",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:block_entity_data"
+            ],
+            "source": "block_entity"
+          }
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    }
+  ],
+  "random_sequence": "cfm:blocks/trampoline"
+}

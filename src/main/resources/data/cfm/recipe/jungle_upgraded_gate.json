@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "upgraded_gate",
+  "pattern": [
+    "LGL"
+  ],
+  "key": {
+    "G": "#c:fence_gates/wooden",
+    "L": "minecraft:jungle_log"
+  },
+  "result": {
+    "id": "cfm:jungle_upgraded_gate",
+    "count": 2
+  }
+}

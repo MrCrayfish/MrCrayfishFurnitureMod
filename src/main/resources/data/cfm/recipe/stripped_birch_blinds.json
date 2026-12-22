@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "blinds",
+  "pattern": [
+    "LLL",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "L": "minecraft:stripped_birch_log",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:stripped_birch_blinds",
+    "count": 2
+  }
+}

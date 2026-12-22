@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "mail_box",
+  "pattern": [
+    "C",
+    "F",
+    "F"
+  ],
+  "key": {
+    "C": "#c:chests/wooden",
+    "F": "cfm:dark_oak_upgraded_fence"
+  },
+  "result": {
+    "id": "cfm:dark_oak_mail_box"
+  }
+}

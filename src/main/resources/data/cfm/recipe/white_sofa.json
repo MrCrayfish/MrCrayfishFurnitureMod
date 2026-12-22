@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "sofa",
+  "pattern": [
+    "W  ",
+    "WWW",
+    "LLL"
+  ],
+  "key": {
+    "L": "#minecraft:logs",
+    "W": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "cfm:white_sofa",
+    "count": 2
+  }
+}

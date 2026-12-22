@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "I",
+    "W"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "I": "#c:ingots/iron",
+    "W": "minecraft:black_wool"
+  },
+  "result": {
+    "id": "cfm:spatula"
+  }
+}

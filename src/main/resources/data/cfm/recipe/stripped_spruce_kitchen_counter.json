@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_counter",
+  "pattern": [
+    "LLL",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "L": "minecraft:spruce_log",
+    "P": "minecraft:stripped_spruce_log"
+  },
+  "result": {
+    "id": "cfm:stripped_spruce_kitchen_counter",
+    "count": 8
+  }
+}

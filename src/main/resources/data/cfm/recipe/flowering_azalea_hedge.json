@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "hedge",
+  "pattern": [
+    "LLL",
+    "LLL"
+  ],
+  "key": {
+    "L": "minecraft:flowering_azalea_leaves"
+  },
+  "result": {
+    "id": "cfm:flowering_azalea_hedge",
+    "count": 12
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "picket_fence",
+  "pattern": [
+    "CSC",
+    "CSC"
+  ],
+  "key": {
+    "C": "minecraft:magenta_concrete",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:magenta_picket_fence",
+    "count": 12
+  }
+}

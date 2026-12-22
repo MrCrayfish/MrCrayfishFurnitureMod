@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "coffee_table",
+  "pattern": [
+    "LLL",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:polished_diorite",
+    "P": "minecraft:diorite"
+  },
+  "result": {
+    "id": "cfm:diorite_coffee_table",
+    "count": 4
+  }
+}

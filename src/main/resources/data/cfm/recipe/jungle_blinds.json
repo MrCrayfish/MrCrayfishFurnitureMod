@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "blinds",
+  "pattern": [
+    "LLL",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "L": "minecraft:jungle_log",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:jungle_blinds",
+    "count": 2
+  }
+}

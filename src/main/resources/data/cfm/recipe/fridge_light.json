@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "fridge",
+  "pattern": [
+    "CIC",
+    "IBI",
+    "CIC"
+  ],
+  "key": {
+    "B": "#c:chests/wooden",
+    "C": "minecraft:white_concrete",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "cfm:fridge_light"
+  }
+}

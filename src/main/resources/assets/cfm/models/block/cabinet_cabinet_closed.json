@@ -1,6 +1,7 @@
 {
     "__comment": "Model generated using MrCrayfish's Model Creator (https://mrcrayfish.com/tools?id=mc)",
     "textures": {
+        "particle": "minecraft:block/oak_planks",
         "top": "minecraft:block/oak_log",
         "draw_front": "minecraft:block/oak_log",
         "base": "minecraft:block/oak_planks"

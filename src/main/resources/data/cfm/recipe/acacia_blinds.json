@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "blinds",
+  "pattern": [
+    "LLL",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "L": "minecraft:acacia_log",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "cfm:acacia_blinds",
+    "count": 2
+  }
+}

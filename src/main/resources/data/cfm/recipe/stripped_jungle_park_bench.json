@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "park_bench",
+  "pattern": [
+    "PPP",
+    "PPP",
+    "L L"
+  ],
+  "key": {
+    "L": "minecraft:jungle_log",
+    "P": "minecraft:stripped_jungle_log"
+  },
+  "result": {
+    "id": "cfm:stripped_jungle_park_bench",
+    "count": 4
+  }
+}

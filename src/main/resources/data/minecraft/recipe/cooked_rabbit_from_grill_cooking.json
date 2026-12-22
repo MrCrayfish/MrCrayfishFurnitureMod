@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:rabbit",
+  "result": {
+    "id": "minecraft:cooked_rabbit"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

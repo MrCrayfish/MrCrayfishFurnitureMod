@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "chair",
+  "pattern": [
+    "L  ",
+    "LLL",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:oak_log",
+    "P": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "cfm:oak_chair",
+    "count": 4
+  }
+}

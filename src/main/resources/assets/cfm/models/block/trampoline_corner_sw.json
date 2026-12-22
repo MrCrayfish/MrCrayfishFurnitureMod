@@ -1,7 +1,7 @@
 {
     "__comment": "Model generated using MrCrayfish's Model Creator (https://mrcrayfish.com/tools?id=mc)",
-    "render_type": "minecraft:cutout",
     "textures": {
+        "particle": "minecraft:block/light_gray_concrete",
         "padding": "minecraft:block/white_concrete",
         "frame": "minecraft:block/light_gray_concrete"
     },

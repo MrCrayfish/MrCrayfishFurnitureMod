@@ -1,0 +1,10 @@
+{
+  "type": "cfm:grill_cooking",
+  "category": "food",
+  "ingredient": "minecraft:cod",
+  "result": {
+    "id": "minecraft:cooked_cod"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

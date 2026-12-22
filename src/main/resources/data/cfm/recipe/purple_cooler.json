@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "trampoline",
+  "pattern": [
+    "TTT",
+    "WCW",
+    "TTT"
+  ],
+  "key": {
+    "C": "#c:chests/wooden",
+    "T": "minecraft:purple_terracotta",
+    "W": "minecraft:white_concrete"
+  },
+  "result": {
+    "id": "cfm:purple_cooler",
+    "count": 2
+  }
+}

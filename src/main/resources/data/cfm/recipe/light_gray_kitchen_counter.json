@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "kitchen_counter",
+  "pattern": [
+    "SDS",
+    "CCC",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:white_concrete",
+    "D": "#c:dyes/light_gray",
+    "S": "minecraft:terracotta"
+  },
+  "result": {
+    "id": "cfm:light_gray_kitchen_counter",
+    "count": 8
+  }
+}

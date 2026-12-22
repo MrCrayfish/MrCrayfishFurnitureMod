@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "desk",
+  "pattern": [
+    "LLL",
+    "P P",
+    "P P"
+  ],
+  "key": {
+    "L": "minecraft:polished_andesite",
+    "P": "minecraft:andesite"
+  },
+  "result": {
+    "id": "cfm:andesite_desk",
+    "count": 2
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "picket_fence",
+  "pattern": [
+    "CGC"
+  ],
+  "key": {
+    "C": "minecraft:pink_concrete",
+    "G": "#c:fence_gates/wooden"
+  },
+  "result": {
+    "id": "cfm:pink_picket_gate",
+    "count": 2
+  }
+}
