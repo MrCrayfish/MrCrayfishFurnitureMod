@@ -3,28 +3,32 @@ package com.mrcrayfish.furniture.core;
 import com.mrcrayfish.furniture.Reference;
 import com.mrcrayfish.furniture.item.crafting.FreezerSolidifyRecipe;
 import com.mrcrayfish.furniture.item.crafting.GrillCookingRecipe;
-import com.mrcrayfish.furniture.item.crafting.SimpleCookingSerializer;
-import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
-
-import java.util.function.Supplier;
 
 /**
  * Author: MrCrayfish
  */
 public class ModRecipeSerializers
 {
-    public static final DeferredRegister<RecipeSerializer<?>> REGISTER = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, Reference.MOD_ID);
+    public static final RecipeSerializer<GrillCookingRecipe> GRILL_COOKING = register("grill_cooking", GrillCookingRecipe::new);
+    public static final RecipeSerializer<FreezerSolidifyRecipe> FREEZER_SOLIDIFY = register("freezer_solidify", FreezerSolidifyRecipe::new);
+    public static final RecipeBookCategory GRILL_CATEGORY = category("grill");
+    public static final RecipeBookCategory FREEZER_CATEGORY = category("freezer");
 
-    public static final RegistryObject<SimpleCookingSerializer<GrillCookingRecipe>> GRILL_COOKING = register("grill_cooking", () -> new SimpleCookingSerializer<>(GrillCookingRecipe::new, 100));
-    public static final RegistryObject<SimpleCookingSerializer<FreezerSolidifyRecipe>> FREEZER_SOLIDIFY = register("freezer_solidify", () -> new SimpleCookingSerializer<>(FreezerSolidifyRecipe::new, 100));
+    public static void init() {}
 
-    private static <T extends RecipeSerializer<? extends Recipe<?>>> RegistryObject<T> register(String name, Supplier<T> serializer)
+    private static <T extends AbstractCookingRecipe> RecipeSerializer<T> register(String name, AbstractCookingRecipe.Factory<T> factory)
     {
-        return REGISTER.register(name, serializer);
+        return Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Reference.id(name),
+                new RecipeSerializer<>(AbstractCookingRecipe.cookingMapCodec(factory), AbstractCookingRecipe.cookingStreamCodec(factory)));
+    }
+
+    private static RecipeBookCategory category(String name)
+    {
+        return Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, Reference.id(name), new RecipeBookCategory());
     }
 }

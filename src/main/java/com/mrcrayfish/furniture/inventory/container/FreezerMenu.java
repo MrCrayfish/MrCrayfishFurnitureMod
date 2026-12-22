@@ -1,11 +1,10 @@
 package com.mrcrayfish.furniture.inventory.container;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mrcrayfish.furniture.core.ModContainers;
-import com.mrcrayfish.furniture.core.ModRecipeTypes;
 import com.mrcrayfish.furniture.inventory.container.slot.FreezerFuelSlot;
 import com.mrcrayfish.furniture.inventory.container.slot.FreezerResultSlot;
 import com.mrcrayfish.furniture.tileentity.FreezerBlockEntity;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -25,7 +24,7 @@ public class FreezerMenu extends AbstractContainerMenu
 
     public FreezerMenu(int windowId, Inventory playerInventory, FreezerBlockEntity blockEntity)
     {
-        super(ModContainers.FREEZER.get(), windowId);
+        super(ModContainers.FREEZER, windowId);
 
         checkContainerSize(blockEntity, 3);
         checkContainerDataCount(blockEntity.getFreezerData(), 4);
@@ -144,7 +143,7 @@ public class FreezerMenu extends AbstractContainerMenu
 
     private boolean isIngredient(ItemStack stack)
     {
-        return this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.FREEZER_SOLIDIFY.get(), new SimpleContainer(stack), this.level).isPresent();
+        return this.level.isClientSide() || this.level instanceof ServerLevel serverLevel && FreezerBlockEntity.findRecipe(serverLevel, stack) != null;
     }
 
     @Override

@@ -3,33 +3,47 @@ package com.mrcrayfish.furniture.item.crafting;
 import com.mrcrayfish.furniture.core.ModBlocks;
 import com.mrcrayfish.furniture.core.ModRecipeSerializers;
 import com.mrcrayfish.furniture.core.ModRecipeTypes;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
-import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 
 /**
  * Author: MrCrayfish
  */
 public class GrillCookingRecipe extends AbstractCookingRecipe
 {
-    public GrillCookingRecipe(ResourceLocation id, String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float exp, int cookTime)
+    public GrillCookingRecipe(Recipe.CommonInfo commonInfo, CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime)
     {
-        super(ModRecipeTypes.GRILL_COOKING.get(), id, group, category, ingredient, result, exp, cookTime);
+        super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
     }
 
     @Override
-    public ItemStack getToastSymbol()
+    protected Item furnaceIcon()
     {
-        return new ItemStack(ModBlocks.GRILL_RED.get());
+        return ModBlocks.GRILL_RED.asItem();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer()
+    public RecipeType<GrillCookingRecipe> getType()
     {
-        return ModRecipeSerializers.GRILL_COOKING.get();
+        return ModRecipeTypes.GRILL_COOKING;
+    }
+
+    @Override
+    public RecipeSerializer<GrillCookingRecipe> getSerializer()
+    {
+        return ModRecipeSerializers.GRILL_COOKING;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory()
+    {
+        return ModRecipeSerializers.GRILL_CATEGORY;
     }
 
     @Override

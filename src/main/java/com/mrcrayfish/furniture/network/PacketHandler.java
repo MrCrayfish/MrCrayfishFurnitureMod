@@ -1,54 +1,41 @@
 package com.mrcrayfish.furniture.network;
 
-import com.mrcrayfish.furniture.Reference;
-import com.mrcrayfish.furniture.network.message.C2SMessageLockCrate;
-import com.mrcrayfish.furniture.network.message.C2SMessageOpenMailBox;
-import com.mrcrayfish.furniture.network.message.C2SMessageSendMail;
-import com.mrcrayfish.furniture.network.message.C2SMessageSetDoorMat;
-import com.mrcrayfish.furniture.network.message.C2SMessageSetMailBoxName;
-import com.mrcrayfish.furniture.network.message.IMessage;
-import com.mrcrayfish.furniture.network.message.S2CMessageFlipGrill;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import com.mrcrayfish.furniture.network.message.*;
+import com.mrcrayfish.furniture.network.play.ServerPlayHandler;
+import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
-import javax.annotation.Nullable;
-import java.util.Optional;
+import java.util.function.BiConsumer;
 
 /**
  * Author: MrCrayfish
  */
 public class PacketHandler
 {
-    public static final String PROTOCOL_VERSION = "1";
-
-    private static SimpleChannel instance;
-    private static int nextId = 0;
-
     public static void init()
     {
-        instance = NetworkRegistry.ChannelBuilder
-                .named(new ResourceLocation(Reference.MOD_ID, "network"))
-                .networkProtocolVersion(() -> PROTOCOL_VERSION)
-                .clientAcceptedVersions(PROTOCOL_VERSION::equals)
-                .serverAcceptedVersions(PROTOCOL_VERSION::equals)
-                .simpleChannel();
-        register(C2SMessageLockCrate.class, new C2SMessageLockCrate(), NetworkDirection.PLAY_TO_SERVER);
-        register(C2SMessageSendMail.class, new C2SMessageSendMail(), NetworkDirection.PLAY_TO_SERVER);
-        register(C2SMessageSetMailBoxName.class, new C2SMessageSetMailBoxName(), NetworkDirection.PLAY_TO_SERVER);
-        register(C2SMessageOpenMailBox.class, new C2SMessageOpenMailBox(), NetworkDirection.PLAY_TO_SERVER);
-        register(S2CMessageFlipGrill.class, new S2CMessageFlipGrill(), NetworkDirection.PLAY_TO_CLIENT);
-        register(C2SMessageSetDoorMat.class, new C2SMessageSetDoorMat(), NetworkDirection.PLAY_TO_SERVER);
+        toServer(C2SMessageLockCrate.TYPE, C2SMessageLockCrate.STREAM_CODEC, ServerPlayHandler::handleLockCrateMessage);
+        toServer(C2SMessageSendMail.TYPE, C2SMessageSendMail.STREAM_CODEC, ServerPlayHandler::handleSendMailMessage);
+        toServer(C2SMessageSetMailBoxName.TYPE, C2SMessageSetMailBoxName.STREAM_CODEC, ServerPlayHandler::handleSetMailBoxNameMessage);
+        toServer(C2SMessageOpenMailBox.TYPE, C2SMessageOpenMailBox.STREAM_CODEC, ServerPlayHandler::handleOpenMailBoxMessage);
+        toServer(C2SMessageSetDoorMat.TYPE, C2SMessageSetDoorMat.STREAM_CODEC, ServerPlayHandler::handleSetDoorMatMessage);
+        PayloadTypeRegistry.clientboundPlay().register(S2CMessageFlipGrill.TYPE, S2CMessageFlipGrill.STREAM_CODEC);
     }
 
-    private static <T> void register(Class<T> clazz, IMessage<T> message, @Nullable NetworkDirection direction)
+    public static void sendToTracking(BlockEntity blockEntity, CustomPacketPayload message)
     {
-        instance.registerMessage(nextId++, clazz, message::encode, message::decode, message::handle, Optional.ofNullable(direction));
+        PlayerLookup.tracking(blockEntity).forEach(player -> ServerPlayNetworking.send(player, message));
     }
 
-    public static SimpleChannel getPlayChannel()
+    private static <T extends CustomPacketPayload> void toServer(CustomPacketPayload.Type<T> type, StreamCodec<ByteBuf, T> codec, BiConsumer<ServerPlayer, T> handler)
     {
-        return instance;
+        PayloadTypeRegistry.serverboundPlay().register(type, codec);
+        ServerPlayNetworking.registerGlobalReceiver(type, (message, context) -> handler.accept(context.player(), message));
     }
 }

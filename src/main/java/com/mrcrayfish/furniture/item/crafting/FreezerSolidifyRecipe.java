@@ -3,33 +3,47 @@ package com.mrcrayfish.furniture.item.crafting;
 import com.mrcrayfish.furniture.core.ModBlocks;
 import com.mrcrayfish.furniture.core.ModRecipeSerializers;
 import com.mrcrayfish.furniture.core.ModRecipeTypes;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
-import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 
 /**
  * Author: MrCrayfish
  */
 public class FreezerSolidifyRecipe extends AbstractCookingRecipe
 {
-    public FreezerSolidifyRecipe(ResourceLocation id, String group, CookingBookCategory category, Ingredient ingredient, ItemStack stack, float experience, int freezeTime)
+    public FreezerSolidifyRecipe(Recipe.CommonInfo commonInfo, CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime)
     {
-        super(ModRecipeTypes.FREEZER_SOLIDIFY.get(), id, group, category, ingredient, stack, experience, freezeTime);
+        super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
     }
 
     @Override
-    public ItemStack getToastSymbol()
+    protected Item furnaceIcon()
     {
-        return new ItemStack(ModBlocks.FREEZER_LIGHT.get());
+        return ModBlocks.FREEZER_LIGHT.asItem();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer()
+    public RecipeType<FreezerSolidifyRecipe> getType()
     {
-        return ModRecipeSerializers.FREEZER_SOLIDIFY.get();
+        return ModRecipeTypes.FREEZER_SOLIDIFY;
+    }
+
+    @Override
+    public RecipeSerializer<FreezerSolidifyRecipe> getSerializer()
+    {
+        return ModRecipeSerializers.FREEZER_SOLIDIFY;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory()
+    {
+        return ModRecipeSerializers.FREEZER_CATEGORY;
     }
 
     @Override

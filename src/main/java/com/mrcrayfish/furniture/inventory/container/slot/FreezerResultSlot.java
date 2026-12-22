@@ -1,12 +1,12 @@
 package com.mrcrayfish.furniture.inventory.container.slot;
 
-import com.mrcrayfish.furniture.event.ItemSolidifyEvent;
+import com.mrcrayfish.furniture.event.ItemSolidifyCallback;
+import net.minecraft.server.level.ServerPlayer;
 import com.mrcrayfish.furniture.tileentity.FreezerBlockEntity;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
 
 /**
  * Author: MrCrayfish
@@ -55,12 +55,12 @@ public class FreezerResultSlot extends Slot
     @Override
     protected void checkTakeAchievements(ItemStack stack)
     {
-        stack.onCraftedBy(this.player.level(), this.player, this.removeCount);
-        if(!this.player.level().isClientSide && this.container instanceof FreezerBlockEntity)
+        stack.onCraftedBy(this.player, this.removeCount);
+        if(this.player instanceof ServerPlayer serverPlayer && this.container instanceof FreezerBlockEntity freezer)
         {
-            ((FreezerBlockEntity) this.container).spawnExperience(this.player);
+            freezer.spawnExperience(serverPlayer);
         }
         this.removeCount = 0;
-        MinecraftForge.EVENT_BUS.post(new ItemSolidifyEvent(this.player, stack));
+        ItemSolidifyCallback.EVENT.invoker().onItemSolidified(this.player, stack);
     }
 }

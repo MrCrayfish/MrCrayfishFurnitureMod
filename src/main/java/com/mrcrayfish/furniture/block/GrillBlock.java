@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -57,28 +56,13 @@ public class GrillBlock extends FurnitureWaterloggedBlock implements EntityBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving)
-    {
-        if(state.getBlock() != newState.getBlock())
-        {
-            if(level.getBlockEntity(pos) instanceof GrillBlockEntity blockEntity)
-            {
-                Containers.dropContents(level, pos, blockEntity.getGrill());
-                Containers.dropContents(level, pos, blockEntity.getFuel());
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
-
-    @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult result)
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult result)
     {
         if(!level.isClientSide() && result.getDirection() == Direction.UP)
         {
             if(level.getBlockEntity(pos) instanceof GrillBlockEntity blockEntity)
             {
-                ItemStack stack = player.getItemInHand(hand);
-                if(stack.getItem() == ModItems.SPATULA.get())
+                if(stack.getItem() == ModItems.SPATULA)
                 {
                     blockEntity.flipItem(this.getPosition(result, pos));
                 }
@@ -96,7 +80,7 @@ public class GrillBlock extends FurnitureWaterloggedBlock implements EntityBlock
                     if(optional.isPresent())
                     {
                         GrillCookingRecipe recipe = optional.get();
-                        if(blockEntity.addItem(stack, this.getPosition(result, pos), recipe.getCookingTime(), recipe.getExperience(), (byte) player.getDirection().get2DDataValue()))
+                        if(blockEntity.addItem(stack, this.getPosition(result, pos), recipe.cookingTime(), recipe.experience(), (byte) player.getDirection().get2DDataValue()))
                         {
                             if(!player.getAbilities().instabuild)
                             {
@@ -133,7 +117,7 @@ public class GrillBlock extends FurnitureWaterloggedBlock implements EntityBlock
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return createMailBoxTicker(level, type, ModBlockEntities.GRILL.get());
+        return createMailBoxTicker(level, type, ModBlockEntities.GRILL);
     }
 
     @Nullable

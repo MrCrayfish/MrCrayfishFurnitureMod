@@ -16,7 +16,6 @@ import com.mrcrayfish.furniture.util.BlockEntityUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 /**
  * Author: MrCrayfish
@@ -39,7 +38,7 @@ public class ServerPlayHandler
 
         if(player.getUUID().equals(crate.getOwner()))
         {
-            crate.setLocked(!crate.isLocked());
+            crate.setLocked(!crate.isOwnerLocked());
             crate.removeUnauthorisedPlayers();
         }
     }
@@ -47,17 +46,17 @@ public class ServerPlayHandler
     public static void handleOpenMailBoxMessage(ServerPlayer player, C2SMessageOpenMailBox message)
     {
         Level level = player.level();
-        if(!level.isLoaded(message.getPos()))
+        if(!level.isLoaded(message.pos()))
             return;
 
-        if(!(level.getBlockEntity(message.getPos()) instanceof MailBoxBlockEntity blockEntity))
+        if(!(level.getBlockEntity(message.pos()) instanceof MailBoxBlockEntity blockEntity))
             return;
 
         if(!blockEntity.stillValid(player))
             return;
 
         BlockEntityUtil.sendUpdatePacket(blockEntity);
-        NetworkHooks.openScreen(player, blockEntity, message.getPos());
+        player.openMenu(blockEntity);
     }
 
     public static void handleSendMailMessage(ServerPlayer player, C2SMessageSendMail message)
@@ -69,7 +68,7 @@ public class ServerPlayHandler
             return;
 
         Mail mail = new Mail("Yo", postBox.getMail(), player.getName().getString());
-        if(!PostOffice.sendMailToPlayer(message.getPlayerId(), message.getMailBoxId(), mail))
+        if(!PostOffice.sendMailToPlayer(player.level().getServer(), message.playerId(), message.mailBoxId(), mail))
 {
             player.sendSystemMessage(Component.translatable("message.cfm.mail_queue_full"));
             return;
@@ -81,22 +80,22 @@ public class ServerPlayHandler
     public static void handleSetDoorMatMessage(ServerPlayer player, C2SMessageSetDoorMat message)
     {
         Level level = player.level();
-        if(!level.isLoaded(message.getPos()))
+        if(!level.isLoaded(message.pos()))
             return;
 
-        if(!(level.getBlockEntity(message.getPos()) instanceof DoorMatBlockEntity doorMat))
+        if(!(level.getBlockEntity(message.pos()) instanceof DoorMatBlockEntity doorMat))
             return;
 
-        doorMat.setMessage(message.getMessage());
+        doorMat.setMessage(message.message());
     }
 
     public static void handleSetMailBoxNameMessage(ServerPlayer player, C2SMessageSetMailBoxName message)
     {
         Level level = player.level();
-        if(!level.isLoaded(message.getPos()))
+        if(!level.isLoaded(message.pos()))
             return;
 
-        if(!(level.getBlockEntity(message.getPos()) instanceof MailBoxBlockEntity mailBox))
+        if(!(level.getBlockEntity(message.pos()) instanceof MailBoxBlockEntity mailBox))
             return;
 
         if(!player.getUUID().equals(mailBox.getOwnerId()))
@@ -105,10 +104,10 @@ public class ServerPlayHandler
         if(!mailBox.stillValid(player))
             return;
 
-        if(!PostOffice.setMailBoxName(player.getUUID(), mailBox.getId(), message.getName()))
+        if(!PostOffice.setMailBoxName(player.level().getServer(), player.getUUID(), mailBox.getId(), message.name()))
             return;
 
         BlockEntityUtil.sendUpdatePacket(mailBox);
-        NetworkHooks.openScreen(player, mailBox, message.getPos());
+        player.openMenu(mailBox);
     }
 }

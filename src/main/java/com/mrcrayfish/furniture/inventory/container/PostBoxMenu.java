@@ -30,7 +30,7 @@ public class PostBoxMenu extends AbstractContainerMenu
 
     public PostBoxMenu(int windowId, Inventory playerInventory, ContainerLevelAccess access, List<MailBoxEntry> mailBoxes)
     {
-        super(ModContainers.POST_BOX.get(), windowId);
+        super(ModContainers.POST_BOX, windowId);
         this.access = access;
         this.mailBoxes = ImmutableList.copyOf(mailBoxes);
 
@@ -58,7 +58,7 @@ public class PostBoxMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return stillValid(this.access, player, ModBlocks.POST_BOX.get());
+        return stillValid(this.access, player, ModBlocks.POST_BOX);
     }
 
     @Override

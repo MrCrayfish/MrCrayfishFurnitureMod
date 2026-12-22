@@ -13,9 +13,9 @@ public class ClientPlayHandler
     public static void handleFlipGrillMessage(S2CMessageFlipGrill message)
     {
         Level level = Minecraft.getInstance().level;
-        if(level != null && level.getBlockEntity(message.getPos()) instanceof GrillBlockEntity grill)
+        if(level != null && level.getBlockEntity(message.pos()) instanceof GrillBlockEntity grill)
         {
-            grill.setFlipping(message.getPosition());
+            grill.setFlipping(message.position());
         }
     }
 }

@@ -1,23 +1,25 @@
 package com.mrcrayfish.furniture.client.gui.screen.inventory;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.renderer.RenderPipelines;
 import com.mrcrayfish.furniture.Reference;
 import com.mrcrayfish.furniture.client.MailBoxEntry;
 import com.mrcrayfish.furniture.client.gui.widget.button.IconButton;
 import com.mrcrayfish.furniture.inventory.container.PostBoxMenu;
-import com.mrcrayfish.furniture.network.PacketHandler;
 import com.mrcrayfish.furniture.network.message.C2SMessageSendMail;
 import com.mrcrayfish.furniture.util.RenderUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -28,16 +30,13 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
-import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
-
 /**
  * Author: MrCrayfish
  */
 public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
 {
-    private static final ResourceLocation GUI_TEXTURE = new ResourceLocation(Reference.MOD_ID, "textures/gui/container/post_box.png");
-    private static final ResourceLocation ICONS_TEXTURE = new ResourceLocation(Reference.MOD_ID, "textures/gui/icons.png");
+    private static final Identifier GUI_TEXTURE = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/container/post_box.png");
+    private static final Identifier ICONS_TEXTURE = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/icons.png");
     private static final int LIST_WIDTH = 116;
     private static final int LIST_HEIGHT = 57;
     private static final int SCROLL_BAR_WIDTH = 12;
@@ -57,8 +56,7 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
 
     public PostBoxScreen(PostBoxMenu container, Inventory playerInventory, Component title)
     {
-        super(container, playerInventory, title);
-        this.imageHeight = 187;
+        super(container, playerInventory, title, DEFAULT_IMAGE_WIDTH, 187);
         this.mailBoxList = container.getMailBoxes();
         this.filteredMailBoxList.addAll(this.mailBoxList);
         this.inventoryLabelY = 94;
@@ -71,7 +69,7 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
         this.searchField = new EditBox(this.font, this.leftPos + 22, this.topPos + 19, 101, 9, Component.translatable("gui.cfm.post_box.search"));
         this.searchField.setBordered(false);
         this.searchField.setMaxLength(32);
-        this.searchField.setTextColor(16777215);
+        this.searchField.setTextColor(0xFFFFFFFF);
         this.addWidget(this.searchField);
         this.btnSend = this.addRenderableWidget(new IconButton(this.leftPos + 147, this.topPos + 53, this::sendMail, ICONS_TEXTURE, 32, 0));
         this.btnSend.setTooltip(Tooltip.create(Component.translatable("gui.button.cfm.send_mail")));
@@ -82,45 +80,42 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
     {
         if(this.selected != null && !this.menu.getMail().isEmpty())
         {
-            PacketHandler.getPlayChannel().sendToServer(new C2SMessageSendMail(this.selected.getOwnerId(), this.selected.getMailBoxId()));
+            ClientPlayNetworking.send(new C2SMessageSendMail(this.selected.ownerId(), this.selected.mailBoxId()));
         }
     }
 
     @Override
     public void containerTick()
     {
-        this.searchField.tick();
         this.btnSend.active = this.selected != null && !this.menu.getMail().isEmpty();
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY)
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
     {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
         int startX = (this.width - this.imageWidth) / 2;
         int startY = (this.height - this.imageHeight) / 2;
-        graphics.blit(GUI_TEXTURE, startX, startY, 0, 0, this.imageWidth, this.imageHeight);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, GUI_TEXTURE, startX, startY, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
         if(this.menu.getMail().isEmpty())
         {
-            graphics.blit(GUI_TEXTURE, startX + 149, startY + 33, 116, 202, 16, 16);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, GUI_TEXTURE, startX + 149, startY + 33, 116, 202, 16, 16, 256, 256);
         }
 
-        this.searchField.render(graphics, mouseX, mouseY, partialTicks);
+        this.searchField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY)
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        super.renderLabels(graphics, mouseX, mouseY);
+        super.extractLabels(graphics, mouseX, mouseY);
 
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         int scrollBarY = this.getScrollBarY(mouseY);
         int scrollBarUOffset = this.getMaxScroll() <= 0 ? SCROLL_BAR_WIDTH : 0;
-        graphics.blit(GUI_TEXTURE, 128, 32 + scrollBarY, 116 + scrollBarUOffset, 187, SCROLL_BAR_WIDTH, SCROLL_BAR_HEIGHT);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, GUI_TEXTURE, 128, 32 + scrollBarY, 116 + scrollBarUOffset, 187, SCROLL_BAR_WIDTH, SCROLL_BAR_HEIGHT, 256, 256);
 
-        RenderUtil.scissor(this.leftPos + 8, this.topPos + 32, 116, 57);
+        graphics.enableScissor(8, 32, 8 + LIST_WIDTH, 32 + LIST_HEIGHT);
         {
             int scroll = this.scroll;
             if(this.pressedMouseY != -1)
@@ -130,47 +125,37 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
             int startIndex = scroll / ITEM_HEIGHT;
             for(int i = startIndex; i < Math.min(startIndex + MAX_VISIBLE_ITEMS, this.filteredMailBoxList.size()); i++)
             {
-                PoseStack poseStack = graphics.pose();
-                poseStack.pushPose();
-                poseStack.translate(8, 32, 0);
-                poseStack.translate(0, -scroll, 0);
-                poseStack.translate(0, i * ITEM_HEIGHT, 0);
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(8, 32 - scroll + i * ITEM_HEIGHT);
 
                 MailBoxEntry entry = this.filteredMailBoxList.get(i);
                 boolean isSelected = entry == selected;
 
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                graphics.blit(GUI_TEXTURE, 0, 0, 0, 211 - (isSelected ? ITEM_HEIGHT : 0), ITEM_WIDTH, ITEM_HEIGHT);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, GUI_TEXTURE, 0, 0, 0, 211 - (isSelected ? ITEM_HEIGHT : 0), ITEM_WIDTH, ITEM_HEIGHT, 256, 256);
 
                 if(isSelected)
                 {
-                    graphics.blit(GUI_TEXTURE, ITEM_WIDTH - 20, 5, 140, 187, 14, 12);
-                    graphics.drawString(this.font, ChatFormatting.BOLD + entry.getName(), 3, 3, 16777045);
-                    graphics.drawString(this.font, entry.getOwnerName(), 3, 13, 0xFFFFFF);
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, GUI_TEXTURE, ITEM_WIDTH - 20, 5, 140, 187, 14, 12, 256, 256);
+                    graphics.text(this.font, Component.literal(entry.name()).withStyle(ChatFormatting.BOLD), 3, 3, 0xFFFFFF55);
+                    graphics.text(this.font, entry.ownerName(), 3, 13, 0xFFFFFFFF);
                 }
                 else
                 {
-                    graphics.drawString(this.font, entry.getName(), 3, 3, 0xFFFFFF);
-                    graphics.drawString(this.font, entry.getOwnerName(), 3, 13, 0x777777);
+                    graphics.text(this.font, entry.name(), 3, 3, 0xFFFFFFFF);
+                    graphics.text(this.font, entry.ownerName(), 3, 13, 0xFF777777);
                 }
 
-                poseStack.popPose();
+                graphics.pose().popMatrix();
             }
         }
-        RenderUtil.endScissor();
+        graphics.disableScissor();
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
-        this.renderBackground(graphics);
-        super.render(graphics,mouseX, mouseY, partialTicks);
-        this.renderTooltip(graphics, mouseX, mouseY);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button)
-    {
+        double mouseX = event.x();
+        double mouseY = event.y();
         if(RenderUtil.isMouseInArea((int) mouseX, (int) mouseY, this.leftPos + 8, this.topPos + 32, 116, 57))
         {
             int clickedIndex = (int) ((mouseY - this.topPos - 32 + scroll) / ITEM_HEIGHT);
@@ -186,22 +171,22 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
         {
             this.pressedMouseY = (int) mouseY;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button)
+    public boolean mouseReleased(MouseButtonEvent event)
     {
-        if(this.pressedMouseY != -1 && button == GLFW_MOUSE_BUTTON_LEFT)
+        if(this.pressedMouseY != -1 && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
         {
-            this.scroll = (int) (this.getMaxScroll() * (this.getScrollBarY((int) mouseY) / (double) (LIST_HEIGHT - SCROLL_BAR_HEIGHT)) + 0.5);
+            this.scroll = (int) (this.getMaxScroll() * (this.getScrollBarY((int) event.y()) / (double) (LIST_HEIGHT - SCROLL_BAR_HEIGHT)) + 0.5);
             this.pressedMouseY = -1;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double speed)
+    public boolean mouseScrolled(double mouseX, double mouseY, double speedX, double speed)
     {
         if(RenderUtil.isMouseInArea((int) mouseX, (int) mouseY, this.leftPos + 8, this.topPos + 32, 116, 57))
         {
@@ -212,10 +197,10 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
     }
 
     @Override
-    public boolean charTyped(char c, int code)
+    public boolean charTyped(CharacterEvent event)
     {
         String s = this.searchField.getValue();
-        if(this.searchField.charTyped(c, code))
+        if(this.searchField.charTyped(event))
         {
             if(!Objects.equals(s, this.searchField.getValue()))
             {
@@ -227,10 +212,10 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int mods)
+    public boolean keyPressed(KeyEvent event)
     {
         String s = this.searchField.getValue();
-        if(this.searchField.keyPressed(key, scanCode, mods))
+        if(this.searchField.keyPressed(event))
         {
             if(!Objects.equals(s, this.searchField.getValue()))
             {
@@ -238,7 +223,7 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
             }
             return true;
         }
-        return this.searchField.isFocused() && this.searchField.isVisible() && key != GLFW_KEY_ESCAPE || super.keyPressed(key, scanCode, mods);
+        return this.searchField.isFocused() && this.searchField.isVisible() && !event.isEscape() || super.keyPressed(event);
     }
 
     private void updateMailBoxList()
@@ -252,11 +237,11 @@ public class PostBoxScreen extends AbstractContainerScreen<PostBoxMenu>
             Stream<MailBoxEntry> stream = this.mailBoxList.stream().filter(entry ->
             {
                 String searchText = this.searchField.getValue().toLowerCase(Locale.ENGLISH).trim();
-                if(entry.getName().toLowerCase().contains(searchText))
+                if(entry.name().toLowerCase().contains(searchText))
                 {
                     return true;
                 }
-                return entry.getOwnerName().toLowerCase().contains(searchText);
+                return entry.ownerName().toLowerCase().contains(searchText);
             });
             this.filteredMailBoxList = stream.collect(Collectors.toList());
         }

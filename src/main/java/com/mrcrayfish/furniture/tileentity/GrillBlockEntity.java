@@ -1,5 +1,14 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.server.level.ServerLevel;
+import java.nio.ByteBuffer;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.core.ModRecipeTypes;
 import com.mrcrayfish.furniture.core.ModSounds;
@@ -13,26 +22,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.network.PacketDistributor;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 /**
@@ -42,6 +46,9 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
 {
     /* Used for animations on client only */
     public static final int MAX_FLIPPING_COUNTER = 15;
+
+    /* How long coal and charcoal burn, the only fuels a grill takes */
+    private static final int FUEL_TIME = 1600;
     public static final int[] ALL_SLOTS = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
     public static final int[] GRILL_SLOTS = new int[]{9, 10, 11, 12};
 
@@ -65,7 +72,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
 
     public GrillBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.GRILL.get(), pos, state);
+        super(ModBlockEntities.GRILL, pos, state);
     }
 
     public void setFlipping(int position)
@@ -117,7 +124,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             Level level = this.getLevel();
             if(level != null)
             {
-                level.playSound(null, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0, this.worldPosition.getZ() + 0.5, ModSounds.BLOCK_GRILL_PLACE.get(), SoundSource.BLOCKS, 0.75F, level.random.nextFloat() * 0.2F + 0.9F);
+                level.playSound(null, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0, this.worldPosition.getZ() + 0.5, ModSounds.BLOCK_GRILL_PLACE, SoundSource.BLOCKS, 0.75F, level.getRandom().nextFloat() * 0.2F + 0.9F);
             }
 
             return true;
@@ -134,13 +141,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         this.rotations[position] = rotation;
 
         /* Send updates to client */
-        CompoundTag compound = new CompoundTag();
-        this.writeItems(compound);
-        this.writeCookingTimes(compound);
-        this.writeCookingTotalTimes(compound);
-        this.writeFlipped(compound);
-        this.writeRotations(compound);
-        BlockEntityUtil.sendUpdatePacket(this, compound);
+        BlockEntityUtil.sendUpdatePacket(this);
     }
 
     public boolean addFuel(ItemStack stack)
@@ -154,9 +155,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
                 this.fuel.set(i, fuel);
 
                 /* Send updates to client */
-                CompoundTag compound = new CompoundTag();
-                this.writeFuel(compound);
-                BlockEntityUtil.sendUpdatePacket(this, compound);
+                BlockEntityUtil.sendUpdatePacket(this);
 
                 return true;
             }
@@ -174,19 +173,16 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
                 this.cookingTimes[position] = 0;
 
                 /* Sends a packet to players tracking the chunk the Grill is in indicating that animation should play */
-                PacketHandler.getPlayChannel().send(PacketDistributor.TRACKING_CHUNK.with(() -> this.level.getChunkAt(this.worldPosition)), new S2CMessageFlipGrill(this.worldPosition, position));
+                PacketHandler.sendToTracking(this, new S2CMessageFlipGrill(this.worldPosition, position));
 
                 /* Send updates to client */
-                CompoundTag compound = new CompoundTag();
-                this.writeCookingTimes(compound);
-                this.writeFlipped(compound);
-                BlockEntityUtil.sendUpdatePacket(this, compound);
+                BlockEntityUtil.sendUpdatePacket(this);
 
                 /* Play flip sound */
                 Level level = this.getLevel();
                 if(level != null)
                 {
-                    level.playSound(null, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0, this.worldPosition.getZ() + 0.5, ModSounds.BLOCK_GRILL_FLIP.get(), SoundSource.BLOCKS, 0.75F, 1.0F);
+                    level.playSound(null, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0, this.worldPosition.getZ() + 0.5, ModSounds.BLOCK_GRILL_FLIP, SoundSource.BLOCKS, 0.75F, 1.0F);
                 }
             }
             else if(this.flipped[position] && this.cookingTimes[position] == this.cookingTotalTimes[position])
@@ -229,19 +225,11 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             /* Spawn experience orbs */
             if(this.flipped[position] && this.cookingTimes[position] == this.cookingTotalTimes[position])
             {
-                int amount = (int) experience[position];
-                while(amount > 0)
-                {
-                    int splitAmount = ExperienceOrb.getExperienceValue(amount);
-                    amount -= splitAmount;
-                    this.level.addFreshEntity(new ExperienceOrb(this.level, posX, posY, posZ, splitAmount));
-                }
+                this.dropExperience(posX, posY, posZ, (int) this.experience[position]);
             }
 
             /* Send updates to client */
-            CompoundTag compound = new CompoundTag();
-            this.writeItems(compound);
-            BlockEntityUtil.sendUpdatePacket(this, compound);
+            BlockEntityUtil.sendUpdatePacket(this);
         }
     }
 
@@ -254,14 +242,11 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             {
                 if(!blockEntity.fuel.get(i).isEmpty())
                 {
-                    blockEntity.remainingFuel = net.minecraftforge.common.ForgeHooks.getBurnTime(blockEntity.fuel.get(i), RecipeType.SMELTING);
+                    blockEntity.remainingFuel = FUEL_TIME;
                     blockEntity.fuel.set(i, ItemStack.EMPTY);
 
                     /* Send updates to client */
-                    CompoundTag compound = new CompoundTag();
-                    blockEntity.writeFuel(compound);
-                    blockEntity.writeRemainingFuel(compound);
-                    BlockEntityUtil.sendUpdatePacketSimple(blockEntity, compound);
+                    BlockEntityUtil.sendUpdatePacket(blockEntity);
                     break;
                 }
             }
@@ -274,9 +259,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             if(blockEntity.remainingFuel == 0)
             {
                 /* Send updates to client */
-                CompoundTag compound = new CompoundTag();
-                blockEntity.writeRemainingFuel(compound);
-                BlockEntityUtil.sendUpdatePacketSimple(blockEntity, compound);
+                BlockEntityUtil.sendUpdatePacket(blockEntity);
             }
         }
     }
@@ -325,10 +308,10 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
                         /* Set to result on cooked and flipped */
                         if(this.flipped[i])
                         {
-                            Optional<GrillCookingRecipe> optional = this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.GRILL_COOKING.get(), new SimpleContainer(this.grill.get(i)), this.level);
+                            Optional<GrillCookingRecipe> optional = this.findRecipe(this.grill.get(i));
                             if(optional.isPresent())
                             {
-                                this.grill.set(i, optional.get().getResultItem(this.level.registryAccess()).copy());
+                                this.grill.set(i, optional.get().assemble(new SingleRecipeInput(this.grill.get(i))));
 
                             }
                         }
@@ -340,10 +323,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         if(itemsChanged)
         {
             /* Send updates to client */
-            CompoundTag compound = new CompoundTag();
-            this.writeItems(compound);
-            this.writeCookingTimes(compound);
-            BlockEntityUtil.sendUpdatePacket(this, compound);
+            BlockEntityUtil.sendUpdatePacket(this);
         }
     }
 
@@ -354,16 +334,16 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         {
             if(this.isCooking() && this.remainingFuel > 0)
             {
-                double posX = worldPosition.getX() + 0.2 + 0.6 * level.random.nextDouble();
+                double posX = worldPosition.getX() + 0.2 + 0.6 * level.getRandom().nextDouble();
                 double posY = worldPosition.getY() + 0.85;
-                double posZ = worldPosition.getZ() + 0.2 + 0.6 * level.random.nextDouble();
+                double posZ = worldPosition.getZ() + 0.2 + 0.6 * level.getRandom().nextDouble();
                 level.addParticle(ParticleTypes.FLAME, posX, posY, posZ, 0.0, 0.0, 0.0);
             }
 
             BlockPos pos = this.getBlockPos();
             for(int i = 0; i < this.grill.size(); i++)
             {
-                if(!this.grill.get(i).isEmpty() && level.random.nextFloat() < 0.1F)
+                if(!this.grill.get(i).isEmpty() && level.getRandom().nextFloat() < 0.1F)
                 {
                     double posX = pos.getX() + 0.3 + 0.4 * (i % 2);
                     double posY = pos.getY() + 1.0;
@@ -390,11 +370,6 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             }
         }
         return false;
-    }
-
-    public Optional<GrillCookingRecipe> findMatchingRecipe(ItemStack input)
-    {
-        return this.grill.stream().noneMatch(ItemStack::isEmpty) ? Optional.empty() : this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.GRILL_COOKING.get(), new SimpleContainer(input), this.level);
     }
 
     @Override
@@ -448,20 +423,12 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
                     double posX = worldPosition.getX() + 0.3 + 0.4 * (index % 2);
                     double posY = worldPosition.getY() + 1.0;
                     double posZ = worldPosition.getZ() + 0.3 + 0.4 * (index / 2);
-                    int amount = (int) experience[index];
-                    while(amount > 0)
-                    {
-                        int splitAmount = ExperienceOrb.getExperienceValue(amount);
-                        amount -= splitAmount;
-                        this.level.addFreshEntity(new ExperienceOrb(this.level, posX, posY, posZ, splitAmount));
-                    }
+                    this.dropExperience(posX, posY, posZ, (int) this.experience[index]);
                 }
             }
 
             /* Send updates to client */
-            CompoundTag compound = new CompoundTag();
-            this.writeItems(compound);
-            BlockEntityUtil.sendUpdatePacket(this, compound);
+            BlockEntityUtil.sendUpdatePacket(this);
 
             return result;
         }
@@ -469,9 +436,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         ItemStack result = ContainerHelper.removeItem(this.fuel, index, count);
 
         /* Send updates to client */
-        CompoundTag compound = new CompoundTag();
-        this.writeFuel(compound);
-        BlockEntityUtil.sendUpdatePacket(this, compound);
+        BlockEntityUtil.sendUpdatePacket(this);
 
         return result;
     }
@@ -495,11 +460,11 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
             index -= this.fuel.size();
             inventory = this.grill;
             int finalIndex = index;
-            Optional<GrillCookingRecipe> optional = this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.GRILL_COOKING.get(), new SimpleContainer(stack), this.level);
+            Optional<GrillCookingRecipe> optional = this.findRecipe(stack);
             if(optional.isPresent())
             {
                 GrillCookingRecipe recipe = optional.get();
-                this.resetPosition(finalIndex, recipe.getCookingTime(), recipe.getExperience(), (byte) 0);
+                this.resetPosition(finalIndex, recipe.cookingTime(), recipe.experience(), (byte) 0);
             }
         }
         inventory.set(index, stack);
@@ -509,10 +474,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         }
 
         /* Send updates to client */
-        CompoundTag compound = new CompoundTag();
-        this.writeItems(compound);
-        this.writeFuel(compound);
-        BlockEntityUtil.sendUpdatePacket(this, compound);
+        BlockEntityUtil.sendUpdatePacket(this);
     }
 
     @Override
@@ -526,149 +488,6 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
     {
         this.fuel.clear();
         this.grill.clear();
-    }
-
-    @Override
-    public void load(CompoundTag compound)
-    {
-        super.load(compound);
-        if(compound.contains("Grill", Tag.TAG_LIST))
-        {
-            this.grill.clear();
-            ItemStackHelper.loadAllItems("Grill", compound, this.grill);
-        }
-        if(compound.contains("Fuel", Tag.TAG_LIST))
-        {
-            this.fuel.clear();
-            ItemStackHelper.loadAllItems("Fuel", compound, this.fuel);
-        }
-        if(compound.contains("RemainingFuel", Tag.TAG_INT))
-        {
-            this.remainingFuel = compound.getInt("RemainingFuel");
-        }
-        if(compound.contains("CookingTimes", Tag.TAG_INT_ARRAY))
-        {
-            int[] cookingTimes = compound.getIntArray("CookingTimes");
-            System.arraycopy(cookingTimes, 0, this.cookingTimes, 0, Math.min(this.cookingTotalTimes.length, cookingTimes.length));
-        }
-        if(compound.contains("CookingTotalTimes", Tag.TAG_INT_ARRAY))
-        {
-            int[] cookingTimes = compound.getIntArray("CookingTotalTimes");
-            System.arraycopy(cookingTimes, 0, this.cookingTotalTimes, 0, Math.min(this.cookingTotalTimes.length, cookingTimes.length));
-        }
-        if(compound.contains("Flipped", Tag.TAG_BYTE_ARRAY))
-        {
-            byte[] flipped = compound.getByteArray("Flipped");
-            for(int i = 0; i < Math.min(this.flipped.length, flipped.length); i++)
-            {
-                this.flipped[i] = flipped[i] == 1;
-            }
-        }
-        if(compound.contains("Experience", Tag.TAG_INT_ARRAY))
-        {
-            int[] experience = compound.getIntArray("Experience");
-            for(int i = 0; i < Math.min(this.experience.length, experience.length); i++)
-            {
-                this.experience[i] = Float.intBitsToFloat(experience[i]);
-            }
-        }
-        if(compound.contains("Rotations", Tag.TAG_BYTE_ARRAY))
-        {
-            byte[] rotations = compound.getByteArray("Rotations");
-            System.arraycopy(rotations, 0, this.rotations, 0, Math.min(this.rotations.length, rotations.length));
-        }
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag)
-    {
-        super.saveAdditional(tag);
-        this.writeItems(tag);
-        this.writeFuel(tag);
-        this.writeCookingTimes(tag);
-        this.writeCookingTotalTimes(tag);
-        this.writeFlipped(tag);
-        this.writeExperience(tag);
-        this.writeRemainingFuel(tag);
-        this.writeRotations(tag);
-    }
-
-    private CompoundTag writeItems(CompoundTag compound)
-    {
-        ItemStackHelper.saveAllItems("Grill", compound, this.grill, true);
-        return compound;
-    }
-
-    private CompoundTag writeFuel(CompoundTag compound)
-    {
-        ItemStackHelper.saveAllItems("Fuel", compound, this.fuel, true);
-        return compound;
-    }
-
-    private CompoundTag writeRemainingFuel(CompoundTag compound)
-    {
-        compound.putInt("RemainingFuel", this.remainingFuel);
-        return compound;
-    }
-
-    private CompoundTag writeCookingTimes(CompoundTag compound)
-    {
-        compound.putIntArray("CookingTimes", this.cookingTimes);
-        return compound;
-    }
-
-    private CompoundTag writeCookingTotalTimes(CompoundTag compound)
-    {
-        compound.putIntArray("CookingTotalTimes", this.cookingTotalTimes);
-        return compound;
-    }
-
-    private CompoundTag writeFlipped(CompoundTag compound)
-    {
-        byte[] flipped = new byte[this.flipped.length];
-        for(int i = 0; i < this.flipped.length; i++)
-        {
-            flipped[i] = (byte) (this.flipped[i] ? 1 : 0);
-        }
-        compound.putByteArray("Flipped", flipped);
-        return compound;
-    }
-
-    private CompoundTag writeExperience(CompoundTag compound)
-    {
-        int[] experience = new int[this.experience.length];
-        for(int i = 0; i < this.experience.length; i++)
-        {
-            experience[i] = Float.floatToIntBits(experience[i]);
-        }
-        compound.putIntArray("Experience", experience);
-        return compound;
-    }
-
-    private CompoundTag writeRotations(CompoundTag compound)
-    {
-        compound.putByteArray("Rotations", this.rotations);
-        return compound;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag()
-    {
-        return this.saveWithFullMetadata();
-    }
-
-    @Nullable
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket()
-    {
-        return ClientboundBlockEntityDataPacket.create(this, BlockEntity::getUpdateTag);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt)
-    {
-        CompoundTag compound = pkt.getTag();
-        this.load(compound);
     }
 
     @Override
@@ -692,7 +511,7 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
         }
         if(index - this.fuel.size() >= 0)
         {
-            return this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.GRILL_COOKING.get(), new SimpleContainer(stack), this.level).isPresent();
+            return this.findRecipe(stack).isPresent();
         }
         return stack.getItem() == Items.COAL || stack.getItem() == Items.CHARCOAL;
     }
@@ -707,11 +526,97 @@ public class GrillBlockEntity extends BlockEntity implements WorldlyContainer
                 index -= this.fuel.size();
                 if(this.flipped[index] && this.cookingTimes[index] == this.cookingTotalTimes[index])
                 {
-                    Optional<GrillCookingRecipe> optional = this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.GRILL_COOKING.get(), new SimpleContainer(stack), this.level);
+                    Optional<GrillCookingRecipe> optional = this.findRecipe(stack);
                     return !optional.isPresent();
                 }
             }
         }
         return false;
+    }
+
+    public Optional<GrillCookingRecipe> findMatchingRecipe(ItemStack input)
+    {
+        return this.grill.stream().noneMatch(ItemStack::isEmpty) ? Optional.empty() : this.findRecipe(input);
+    }
+
+    /** Recipes live on the server; the client never finds one. */
+    private Optional<GrillCookingRecipe> findRecipe(ItemStack input)
+    {
+        if(this.level instanceof ServerLevel serverLevel)
+        {
+            return serverLevel.recipeAccess().getRecipeFor(ModRecipeTypes.GRILL_COOKING, new SingleRecipeInput(input), serverLevel).map(RecipeHolder::value);
+        }
+        return Optional.empty();
+    }
+
+    private void dropExperience(double posX, double posY, double posZ, int amount)
+    {
+        if(this.level instanceof ServerLevel serverLevel)
+        {
+            ExperienceOrb.award(serverLevel, new Vec3(posX, posY, posZ), amount);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input)
+    {
+        super.loadAdditional(input);
+        ItemStackHelper.loadAllItems("Grill", input, this.grill);
+        ItemStackHelper.loadAllItems("Fuel", input, this.fuel);
+        this.remainingFuel = input.getIntOr("RemainingFuel", 0);
+        input.getIntArray("CookingTimes").ifPresent(times -> System.arraycopy(times, 0, this.cookingTimes, 0, Math.min(this.cookingTimes.length, times.length)));
+        input.getIntArray("CookingTotalTimes").ifPresent(times -> System.arraycopy(times, 0, this.cookingTotalTimes, 0, Math.min(this.cookingTotalTimes.length, times.length)));
+        input.getIntArray("Experience").ifPresent(values -> {
+            for(int i = 0; i < Math.min(this.experience.length, values.length); i++)
+            {
+                this.experience[i] = Float.intBitsToFloat(values[i]);
+            }
+        });
+        input.read("Flipped", Codec.BYTE_BUFFER).ifPresent(values -> {
+            for(int i = 0; i < Math.min(this.flipped.length, values.remaining()); i++)
+            {
+                this.flipped[i] = values.get(values.position() + i) == 1;
+            }
+        });
+        input.read("Rotations", Codec.BYTE_BUFFER).ifPresent(values -> {
+            for(int i = 0; i < Math.min(this.rotations.length, values.remaining()); i++)
+            {
+                this.rotations[i] = values.get(values.position() + i);
+            }
+        });
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        ItemStackHelper.saveAllItems("Grill", output, this.grill);
+        ItemStackHelper.saveAllItems("Fuel", output, this.fuel);
+        output.putInt("RemainingFuel", this.remainingFuel);
+        output.putIntArray("CookingTimes", this.cookingTimes.clone());
+        output.putIntArray("CookingTotalTimes", this.cookingTotalTimes.clone());
+        int[] experience = new int[this.experience.length];
+        byte[] flipped = new byte[this.flipped.length];
+        for(int i = 0; i < flipped.length; i++)
+        {
+            experience[i] = Float.floatToIntBits(this.experience[i]);
+            flipped[i] = (byte) (this.flipped[i] ? 1 : 0);
+        }
+        output.putIntArray("Experience", experience);
+        output.store("Flipped", Codec.BYTE_BUFFER, ByteBuffer.wrap(flipped));
+        output.store("Rotations", Codec.BYTE_BUFFER, ByteBuffer.wrap(this.rotations.clone()));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    {
+        return this.saveCustomOnly(registries);
+    }
+
+    @Nullable
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket()
+    {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

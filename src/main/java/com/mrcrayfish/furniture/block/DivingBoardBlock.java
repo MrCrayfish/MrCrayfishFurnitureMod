@@ -1,5 +1,6 @@
 package com.mrcrayfish.furniture.block;
 
+import net.minecraft.core.particles.ColorParticleOption;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mrcrayfish.furniture.core.ModSounds;
@@ -7,7 +8,6 @@ import com.mrcrayfish.furniture.util.VoxelShapeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -26,14 +26,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Author: MrCrayfish
  */
-public class DivingBoardBlock extends FurnitureHorizontalBlock
+public class DivingBoardBlock extends FurnitureHorizontalBlock implements LaunchingBlock
 {
     public static final EnumProperty<DivingBoardPart> PART = EnumProperty.create("part", DivingBoardPart.class);
 
@@ -71,13 +69,13 @@ public class DivingBoardBlock extends FurnitureHorizontalBlock
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPES.get(state);
     }
 
     @Override
-    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player)
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player)
     {
         Direction direction = state.getValue(DIRECTION);
         DivingBoardPart part = state.getValue(PART);
@@ -88,7 +86,7 @@ public class DivingBoardBlock extends FurnitureHorizontalBlock
             level.setBlock(otherPos, Blocks.AIR.defaultBlockState(), 35);
             level.levelEvent(player, 2001, otherPos, Block.getId(otherBlockState));
         }
-        super.playerWillDestroy(level, pos, state, player);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
@@ -104,7 +102,7 @@ public class DivingBoardBlock extends FurnitureHorizontalBlock
     }
 
     @Override
-    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entityIn, float fallDistance)
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entityIn, double fallDistance)
     {
         if(level.getBlockState(pos).getValue(PART) != DivingBoardPart.BOARD)
         {
@@ -115,37 +113,26 @@ public class DivingBoardBlock extends FurnitureHorizontalBlock
         {
             float strength = 5.0F;
             float maxHeight = 8F;
-            float height = entityIn.fallDistance * strength;
+            float height = (float) fallDistance * strength;
             if(height > 0 && !entityIn.isShiftKeyDown())
             {
                 if(height > maxHeight - 0.25F) height = maxHeight - 0.25F;
                 entityIn.setDeltaMovement(entityIn.getDeltaMovement().multiply(1.0, 0.0, 1.0));
                 entityIn.push(0, Math.sqrt(0.22 * (height + 0.25F)), 0);
-                if(level.isClientSide)
+                if(level.isClientSide())
                 {
                     for(int i = 0; i < 5; i++)
                     {
-                        level.addParticle(ParticleTypes.ENTITY_EFFECT, entityIn.xo, entityIn.yo, entityIn.zo, 1.0, 1.0, 1.0);
+                        level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFFFFFFFF), entityIn.xo, entityIn.yo, entityIn.zo, 0.0, 0.0, 0.0);
                     }
                 }
                 else
                 {
-                    level.playSound(null, pos, ModSounds.BLOCK_DIVING_BOARD_BOUNCE.get(), SoundSource.BLOCKS, 1.0F, level.random.nextFloat() * 0.1F + 1.0F);
+                    level.playSound(null, pos, ModSounds.BLOCK_DIVING_BOARD_BOUNCE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 1.0F);
                 }
             }
             entityIn.fallDistance = 0;
         }
-    }
-
-    @Override
-    public void updateEntityAfterFallOn(BlockGetter worldIn, Entity entityIn)
-    {
-    }
-
-    @Override
-    public boolean addLandingEffects(BlockState state1, ServerLevel level, BlockPos pos, BlockState state2, LivingEntity entity, int numberOfParticles)
-    {
-        return true;
     }
 
     @Override

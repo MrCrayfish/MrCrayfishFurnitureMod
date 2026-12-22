@@ -17,7 +17,7 @@ public class MailBoxMenu extends AbstractContainerMenu
 
     public MailBoxMenu(int windowId, Inventory playerInventory, MailBoxBlockEntity mailBoxBlockEntity)
     {
-        super(ModContainers.MAIL_BOX.get(), windowId);
+        super(ModContainers.MAIL_BOX, windowId);
         this.mailBoxBlockEntity = mailBoxBlockEntity;
         mailBoxBlockEntity.startOpen(playerInventory.player);
 

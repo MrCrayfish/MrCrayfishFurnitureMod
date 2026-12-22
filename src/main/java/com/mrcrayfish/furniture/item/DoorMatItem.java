@@ -1,35 +1,36 @@
 package com.mrcrayfish.furniture.item;
 
-import com.mrcrayfish.furniture.client.ClientHandler;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
+import java.util.function.BiConsumer;
 
 /**
  * Author: MrCrayfish
  */
 public class DoorMatItem extends BlockItem
 {
-    public DoorMatItem(Block blockIn, Item.Properties builder)
+    /** Set by the client: opens the screen that asks for the message of a new door mat. */
+    public static BiConsumer<Level, BlockPos> messageScreen = (level, pos) -> {};
+
+    public DoorMatItem(Block block, Item.Properties properties)
     {
-        super(blockIn, builder);
+        super(block, properties);
     }
 
     @Override
-    protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack stack, BlockState state)
+    public InteractionResult place(BlockPlaceContext context)
     {
-        boolean placedBlockEntity = super.updateCustomBlockEntityTag(pos, level, player, stack, state);
-        if(level.isClientSide() && !placedBlockEntity && player != null)
+        InteractionResult result = super.place(context);
+        if(result.consumesAction() && context.getLevel().isClientSide())
         {
-            ClientHandler.showDoorMatScreen(level, pos);
+            messageScreen.accept(context.getLevel(), context.getClickedPos());
         }
-        return placedBlockEntity;
+        return result;
     }
 }

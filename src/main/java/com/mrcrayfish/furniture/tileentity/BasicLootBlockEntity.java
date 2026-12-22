@@ -1,14 +1,15 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Iterator;
 import java.util.stream.IntStream;
 
@@ -107,27 +108,6 @@ public abstract class BasicLootBlockEntity extends RandomizableContainerBlockEnt
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag)
-    {
-        super.saveAdditional(tag);
-        if(!this.trySaveLootTable(tag))
-        {
-            ContainerHelper.saveAllItems(tag, this.items);
-        }
-    }
-
-    @Override
-    public void load(CompoundTag compound)
-    {
-        super.load(compound);
-        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        if(!this.tryLoadLootTable(compound))
-        {
-            ContainerHelper.loadAllItems(compound, this.items);
-        }
-    }
-
-    @Override
     public int[] getSlotsForFace(Direction direction)
     {
         return slots;
@@ -146,20 +126,20 @@ public abstract class BasicLootBlockEntity extends RandomizableContainerBlockEnt
     }
 
     @Override
-    public void startOpen(Player player)
+    public void startOpen(ContainerUser user)
     {
-        if(!this.remove && !player.isSpectator())
+        if(!this.remove && !user.getLivingEntity().isSpectator())
         {
-            this.openersCounter.incrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+            this.openersCounter.incrementOpeners(user.getLivingEntity(), this.getLevel(), this.getBlockPos(), this.getBlockState(), user.getContainerInteractionRange());
         }
     }
 
     @Override
-    public void stopOpen(Player player)
+    public void stopOpen(ContainerUser user)
     {
-        if(!this.remove && !player.isSpectator())
+        if(!this.remove && !user.getLivingEntity().isSpectator())
         {
-            this.openersCounter.decrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+            this.openersCounter.decrementOpeners(user.getLivingEntity(), this.getLevel(), this.getBlockPos(), this.getBlockState());
         }
     }
 
@@ -174,4 +154,25 @@ public abstract class BasicLootBlockEntity extends RandomizableContainerBlockEnt
     public void onOpen(Level level, BlockPos pos, BlockState state) {}
 
     public void onClose(Level level, BlockPos pos, BlockState state) {}
+
+    @Override
+    protected void loadAdditional(ValueInput input)
+    {
+        super.loadAdditional(input);
+        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
+        if(!this.tryLoadLootTable(input))
+        {
+            ContainerHelper.loadAllItems(input, this.items);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        if(!this.trySaveLootTable(output))
+        {
+            ContainerHelper.saveAllItems(output, this.items);
+        }
+    }
 }

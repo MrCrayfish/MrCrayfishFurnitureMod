@@ -1,5 +1,11 @@
 package com.mrcrayfish.furniture.block;
 
+import net.minecraft.util.Prediction;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.minecraft.world.item.alchemy.PotionContents;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mrcrayfish.furniture.tileentity.KitchenSinkBlockEntity;
@@ -16,7 +22,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -29,17 +34,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Author: MrCrayfish
@@ -86,25 +84,30 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPES.get(state);
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player playerEntity, InteractionHand hand, BlockHitResult result)
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player playerEntity, InteractionHand hand, BlockHitResult result)
     {
         if(!level.isClientSide())
         {
-            ItemStack heldItem = playerEntity.getItemInHand(hand);
+            ItemStack heldItem = stack;
+            if(!(level.getBlockEntity(pos) instanceof KitchenSinkBlockEntity sink))
+            {
+                return InteractionResult.PASS;
+            }
+
             if(heldItem.getItem() == Items.GLASS_BOTTLE)
             {
-                IFluidHandler handler = FluidUtil.getFluidHandler(level, pos, null).orElse(null);
-                if(handler.getFluidInTank(0).getAmount() > 0 && !level.isClientSide())
+                
+                if(sink.drain(FluidConstants.BUCKET) > 0)
                 {
                     if(!playerEntity.getAbilities().instabuild)
                     {
-                        ItemStack waterPotion = PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.WATER);
+                        ItemStack waterPotion = PotionContents.createItemStack(Items.POTION, Potions.WATER);
                         heldItem.shrink(1);
                         if(heldItem.isEmpty())
                         {
@@ -112,7 +115,7 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
                         }
                         else if(!playerEntity.getInventory().add(waterPotion))
                         {
-                            playerEntity.drop(waterPotion, false);
+                            playerEntity.drop(waterPotion, false, Prediction.SERVER_ONLY);
                         }
                         else if(playerEntity instanceof ServerPlayer)
                         {
@@ -121,29 +124,26 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
                     }
 
                     level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-                    handler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return InteractionResult.SUCCESS;
             }
 
-            if(!heldItem.isEmpty() && heldItem.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent())
+            if(ContainerItemContext.forPlayerInteraction(playerEntity, hand).find(FluidStorage.ITEM) != null)
             {
-                return FluidUtil.interactWithFluidHandler(playerEntity, hand, level, pos, result.getDirection()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+                return FluidStorageUtil.interactWithFluidStorage(sink.getTank(), playerEntity, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS;
             }
 
             BlockPos waterPos = pos.below().below();
             if(this.isWaterSource(level, waterPos))
             {
-                IFluidHandler handler = FluidUtil.getFluidHandler(level, pos, null).orElse(null);
-                if(handler.getFluidInTank(0).getAmount() != handler.getTankCapacity(0))
+                if(sink.fill(Fluids.WATER, FluidConstants.BUCKET) > 0)
                 {
-                    handler.fill(new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.EXECUTE);
                     level.playSound(null, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
 
                     Direction direction = state.getValue(DIRECTION);
-                    double posX = pos.getX() + 0.5 + direction.getNormal().getX() * 0.1;
+                    double posX = pos.getX() + 0.5 + direction.getUnitVec3i().getX() * 0.1;
                     double posY = pos.getY() + 1.15;
-                    double posZ = pos.getZ() + 0.5 + direction.getNormal().getZ() * 0.1;
+                    double posZ = pos.getZ() + 0.5 + direction.getUnitVec3i().getZ() * 0.1;
                     ((ServerLevel) level).sendParticles(ParticleTypes.FALLING_WATER, posX, posY, posZ, 10, 0.01, 0.01, 0.01, 0);
 
                     int adjacentSources = 0;

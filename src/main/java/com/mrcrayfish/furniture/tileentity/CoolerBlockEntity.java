@@ -28,7 +28,7 @@ public class CoolerBlockEntity extends BasicLootBlockEntity
 
     public CoolerBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.COOLER.get(), pos, state);
+        super(ModBlockEntities.COOLER, pos, state);
     }
 
     @Override
@@ -52,27 +52,27 @@ public class CoolerBlockEntity extends BasicLootBlockEntity
     @Override
     public void onOpen(Level level, BlockPos pos, BlockState state)
     {
-        this.playLidSound(state, ModSounds.BLOCK_CABINET_OPEN.get());
+        this.playLidSound(state, ModSounds.BLOCK_CABINET_OPEN);
         this.setLidState(state, true);
     }
 
     @Override
     public void onClose(Level level, BlockPos pos, BlockState state)
     {
-        this.playLidSound(state, ModSounds.BLOCK_CABINET_CLOSE.get());
+        this.playLidSound(state, ModSounds.BLOCK_CABINET_CLOSE);
         this.setLidState(state, false);
     }
 
     private void playLidSound(BlockState state, SoundEvent event)
     {
-        Vec3i directionVec = state.getValue(CoolerBlock.DIRECTION).getNormal();
+        Vec3i directionVec = state.getValue(CoolerBlock.DIRECTION).getUnitVec3i();
         double x = this.worldPosition.getX() + 0.5D + directionVec.getX() / 2.0D;
         double y = this.worldPosition.getY() + 0.5D + directionVec.getY() / 2.0D;
         double z = this.worldPosition.getZ() + 0.5D + directionVec.getZ() / 2.0D;
         Level level = this.getLevel();
         if(level != null)
         {
-            level.playSound(null, x, y, z, event, SoundSource.BLOCKS, 0.75F, level.random.nextFloat() * 0.1F + 0.7F);
+            level.playSound(null, x, y, z, event, SoundSource.BLOCKS, 0.75F, level.getRandom().nextFloat() * 0.1F + 0.7F);
         }
     }
 

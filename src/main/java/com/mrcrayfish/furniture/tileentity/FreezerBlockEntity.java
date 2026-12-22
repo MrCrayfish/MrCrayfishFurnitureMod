@@ -1,48 +1,48 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import com.mrcrayfish.furniture.event.FreezerFuelTimeCallback;
+import com.mrcrayfish.furniture.item.crafting.FreezerSolidifyRecipe;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.google.common.collect.Maps;
 import com.mrcrayfish.furniture.block.FreezerBlock;
 import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.core.ModRecipeTypes;
 import com.mrcrayfish.furniture.core.ModSounds;
-import com.mrcrayfish.furniture.event.FreezerFuelTimeEvent;
 import com.mrcrayfish.furniture.inventory.container.FreezerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.SidedInvWrapper;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 /**
  * Author: MrCrayfish
  */
-public class FreezerBlockEntity extends BasicLootBlockEntity
+public class FreezerBlockEntity extends BasicLootBlockEntity implements ExtendedMenuProvider<BlockPos>
 {
     private static final int[] SLOTS_SOURCE = new int[]{0};
     private static final int[] SLOTS_FUEL = new int[]{1};
@@ -52,8 +52,6 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
     private int fuelTimeTotal;
     private int freezeTime;
     private int freezeTimeTotal;
-
-    private LazyOptional<? extends IItemHandler>[] handlers = SidedInvWrapper.create(this, Direction.UP, Direction.DOWN, Direction.NORTH);
 
     protected final SimpleContainerData freezerData = new SimpleContainerData(4)
     {
@@ -97,7 +95,7 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         }
     };
 
-    private final Map<ResourceLocation, Integer> usedRecipeCount = Maps.newHashMap();
+    private final Map<ResourceKey<Recipe<?>>, Integer> usedRecipeCount = Maps.newHashMap();
 
     protected FreezerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state)
     {
@@ -106,7 +104,7 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
 
     public FreezerBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.FREEZER.get(), pos, state);
+        super(ModBlockEntities.FREEZER, pos, state);
     }
     
     public static void serverTick(Level level, BlockPos pos, BlockState state, FreezerBlockEntity blockEntity)
@@ -122,7 +120,7 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         ItemStack fuelStack = blockEntity.items.get(1);
         if(blockEntity.isFreezing() || !fuelStack.isEmpty() && !blockEntity.items.get(0).isEmpty())
         {
-            Recipe<?> recipe = level.getRecipeManager().getRecipeFor(ModRecipeTypes.FREEZER_SOLIDIFY.get(), blockEntity, level).orElse(null);
+            RecipeHolder<FreezerSolidifyRecipe> recipe = blockEntity.findRecipe();
             if(!blockEntity.isFreezing() && blockEntity.canFreeze(recipe))
             {
                 blockEntity.fuelTime = blockEntity.getFreezeTime(fuelStack);
@@ -130,18 +128,7 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
                 if(blockEntity.isFreezing())
                 {
                     shouldMarkDirty = true;
-                    if(fuelStack.hasCraftingRemainingItem())
-                    {
-                        blockEntity.items.set(1, fuelStack.getCraftingRemainingItem());
-                    }
-                    else if(!fuelStack.isEmpty())
-                    {
-                        fuelStack.shrink(1);
-                        if(fuelStack.isEmpty())
-                        {
-                            blockEntity.items.set(1, fuelStack.getCraftingRemainingItem());
-                        }
-                    }
+                    blockEntity.items.set(1, consumeOne(fuelStack));
                 }
             }
 
@@ -195,16 +182,14 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         {
             return 18000;
         }
-        FreezerFuelTimeEvent event = new FreezerFuelTimeEvent(stack);
-        MinecraftForge.EVENT_BUS.post(event);
-        return event.getFuelTime();
+        return FreezerFuelTimeCallback.EVENT.invoker().getFuelTime(stack);
     }
 
-    private boolean canFreeze(@Nullable Recipe<?> recipe)
+    private boolean canFreeze(@Nullable RecipeHolder<FreezerSolidifyRecipe> recipe)
     {
         if(!this.items.get(0).isEmpty() && recipe != null)
         {
-            ItemStack outputStack = recipe.getResultItem(this.level.registryAccess());
+            ItemStack outputStack = recipe.value().assemble(new SingleRecipeInput(this.items.get(0)));
             if(outputStack.isEmpty())
             {
                 return false;
@@ -231,12 +216,12 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         return false;
     }
 
-    private void freeze(@Nullable Recipe<?> recipe)
+    private void freeze(@Nullable RecipeHolder<FreezerSolidifyRecipe> recipe)
     {
         if(recipe != null && this.canFreeze(recipe))
         {
             ItemStack sourceStack = this.items.get(0);
-            ItemStack outputStack = recipe.getResultItem(this.level.registryAccess());
+            ItemStack outputStack = recipe.value().assemble(new SingleRecipeInput(this.items.get(0)));
             ItemStack resultStack = this.items.get(2);
             if(resultStack.isEmpty())
             {
@@ -247,19 +232,12 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
                 resultStack.grow(outputStack.getCount());
             }
 
-            if(!this.level.isClientSide)
+            if(!this.level.isClientSide())
             {
-                this.addRecipeUsed(recipe);
+                this.usedRecipeCount.merge(recipe.id(), 1, Integer::sum);
             }
 
-            if(sourceStack.hasCraftingRemainingItem())
-            {
-                this.items.set(0, sourceStack.getCraftingRemainingItem());
-            }
-            else
-            {
-                sourceStack.shrink(1);
-            }
+            this.items.set(0, consumeOne(sourceStack));
         }
     }
 
@@ -279,11 +257,6 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
             this.freezeTime = 0;
             this.setChanged();
         }
-    }
-
-    protected int getFreezeTime()
-    {
-        return this.level.getRecipeManager().getRecipeFor(ModRecipeTypes.FREEZER_SOLIDIFY.get(), this, this.level).map(AbstractCookingRecipe::getCookingTime).orElse(300);
     }
 
     @Override
@@ -318,50 +291,6 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         }
     }
 
-    private void addRecipeUsed(@Nullable Recipe<?> recipe)
-    {
-        if(recipe != null)
-        {
-            this.usedRecipeCount.compute(recipe.getId(), (id, count) -> 1 + (count == null ? 0 : count));
-        }
-    }
-
-    public void spawnExperience(Player player)
-    {
-        for(Map.Entry<ResourceLocation, Integer> entry : this.usedRecipeCount.entrySet())
-        {
-            player.level().getRecipeManager().byKey(entry.getKey()).ifPresent((recipe) ->
-            {
-                spawnExperienceOrbs(player, entry.getValue(), ((AbstractCookingRecipe) recipe).getExperience());
-            });
-        }
-        this.usedRecipeCount.clear();
-    }
-
-    private static void spawnExperienceOrbs(Player player, int count, float exp)
-    {
-        if(exp == 0.0F)
-        {
-            count = 0;
-        }
-        else if(exp < 1.0F)
-        {
-            int totalExp = Mth.floor((float) count * exp);
-            if(totalExp < Mth.ceil((float) count * exp) && Math.random() < (double) ((float) count * exp - (float) totalExp))
-            {
-                ++totalExp;
-            }
-            count = totalExp;
-        }
-
-        while(count > 0)
-        {
-            int splitExp = ExperienceOrb.getExperienceValue(count);
-            count -= splitExp;
-            player.level().addFreshEntity(new ExperienceOrb(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), splitExp));
-        }
-    }
-
     @Override
     public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction)
     {
@@ -388,40 +317,6 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         return this.getFreezeTime(stack) > 0;
     }
 
-    @Override
-    public void load(CompoundTag compound)
-    {
-        super.load(compound);
-        this.freezeTime = compound.getInt("FreezeTime");
-        this.freezeTimeTotal = compound.getInt("FreezeTimeTotal");
-        this.fuelTime = compound.getInt("FuelTime");
-        this.fuelTimeTotal = this.getFreezeTime(this.items.get(1));
-        int recipesUsedSize = compound.getShort("RecipesUsedSize");
-        for(int i = 0; i < recipesUsedSize; ++i)
-        {
-            ResourceLocation resourcelocation = new ResourceLocation(compound.getString("RecipeLocation" + i));
-            int amount = compound.getInt("RecipeAmount" + i);
-            this.usedRecipeCount.put(resourcelocation, amount);
-        }
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag)
-    {
-        super.saveAdditional(tag);
-        tag.putInt("FreezeTime", this.freezeTime);
-        tag.putInt("FreezeTimeTotal", this.freezeTimeTotal);
-        tag.putInt("FuelTime", this.fuelTime);
-        tag.putShort("RecipesUsedSize", (short)this.usedRecipeCount.size());
-        int i = 0;
-        for(Map.Entry<ResourceLocation, Integer> entry : this.usedRecipeCount.entrySet())
-        {
-            tag.putString("RecipeLocation" + i, entry.getKey().toString());
-            tag.putInt("RecipeAmount" + i, entry.getValue());
-            i++;
-        }
-    }
-
     public ContainerData getFreezerData()
     {
         return this.freezerData;
@@ -430,20 +325,20 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
     @Override
     public void onOpen(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_OPEN.get());
+        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_OPEN);
         this.setDoorState(state, true);
     }
 
     @Override
     public void onClose(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_CLOSE.get());
+        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_CLOSE);
         this.setDoorState(state, false);
     }
 
     private void playDoorSound(BlockState state, SoundEvent event)
     {
-        Vec3i directionVec = state.getValue(FreezerBlock.DIRECTION).getOpposite().getNormal();
+        Vec3i directionVec = state.getValue(FreezerBlock.DIRECTION).getOpposite().getUnitVec3i();
         double x = this.worldPosition.getX() + 0.5D + directionVec.getX() / 2.0D;
         double y = this.worldPosition.getY() + 0.5D + directionVec.getY() / 2.0D;
         double z = this.worldPosition.getZ() + 0.5D + directionVec.getZ() / 2.0D;
@@ -463,41 +358,88 @@ public class FreezerBlockEntity extends BasicLootBlockEntity
         }
     }
 
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction facing)
+    /** The stack without one item, or what that item leaves behind. */
+    private static ItemStack consumeOne(ItemStack stack)
     {
-        if(!this.remove && facing != null && capability == ForgeCapabilities.ITEM_HANDLER)
-        {
-            if(facing == Direction.UP)
+        ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+        stack.shrink(1);
+        return stack.isEmpty() && remainder != null ? remainder.create() : stack;
+    }
+
+    /** Recipes live on the server; the client never finds one. */
+    @Nullable
+    private RecipeHolder<FreezerSolidifyRecipe> findRecipe()
+    {
+        return this.level instanceof ServerLevel serverLevel ? findRecipe(serverLevel, this.items.get(0)) : null;
+    }
+
+    @Nullable
+    public static RecipeHolder<FreezerSolidifyRecipe> findRecipe(ServerLevel level, ItemStack stack)
+    {
+        return level.recipeAccess().getRecipeFor(ModRecipeTypes.FREEZER_SOLIDIFY, new SingleRecipeInput(stack), level).orElse(null);
+    }
+
+    protected int getFreezeTime()
+    {
+        RecipeHolder<FreezerSolidifyRecipe> recipe = this.findRecipe();
+        return recipe != null ? recipe.value().cookingTime() : 300;
+    }
+
+    public void spawnExperience(ServerPlayer player)
+    {
+        ServerLevel level = player.level();
+        this.usedRecipeCount.forEach((id, count) -> level.recipeAccess().byKey(id).ifPresent(recipe -> {
+            if(recipe.value() instanceof FreezerSolidifyRecipe solidify)
             {
-                return this.handlers[0].cast();
+                float experience = count * solidify.experience();
+                int amount = Mth.floor(experience);
+                if(level.getRandom().nextFloat() < Mth.frac(experience))
+                {
+                    amount++;
+                }
+                ExperienceOrb.award(level, player.position().add(0, 0.5, 0), amount);
             }
-            else if(facing == Direction.DOWN)
-            {
-                return this.handlers[1].cast();
-            }
-            else
-            {
-                return this.handlers[2].cast();
-            }
-        }
-        return super.getCapability(capability, facing);
+        }));
+        this.usedRecipeCount.clear();
     }
 
     @Override
-    public void invalidateCaps()
+    public BlockPos getScreenOpeningData(ServerPlayer player)
     {
-        super.invalidateCaps();
-        for(LazyOptional<? extends IItemHandler> handler : this.handlers)
+        return this.worldPosition;
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input)
+    {
+        super.loadAdditional(input);
+        this.freezeTime = input.getIntOr("FreezeTime", 0);
+        this.freezeTimeTotal = input.getIntOr("FreezeTimeTotal", 0);
+        this.fuelTime = input.getIntOr("FuelTime", 0);
+        this.fuelTimeTotal = this.getFreezeTime(this.items.get(1));
+        this.usedRecipeCount.clear();
+        int recipesUsedSize = input.getShortOr("RecipesUsedSize", (short) 0);
+        for(int i = 0; i < recipesUsedSize; i++)
         {
-            handler.invalidate();
+            int amount = input.getIntOr("RecipeAmount" + i, 0);
+            input.read("RecipeLocation" + i, Recipe.KEY_CODEC).ifPresent(id -> this.usedRecipeCount.put(id, amount));
         }
     }
 
     @Override
-    public void reviveCaps()
+    protected void saveAdditional(ValueOutput output)
     {
-        super.reviveCaps();
-        this.handlers = SidedInvWrapper.create(this, Direction.UP, Direction.DOWN, Direction.NORTH);
+        super.saveAdditional(output);
+        output.putInt("FreezeTime", this.freezeTime);
+        output.putInt("FreezeTimeTotal", this.freezeTimeTotal);
+        output.putInt("FuelTime", this.fuelTime);
+        output.putShort("RecipesUsedSize", (short) this.usedRecipeCount.size());
+        int i = 0;
+        for(Map.Entry<ResourceKey<Recipe<?>>, Integer> entry : this.usedRecipeCount.entrySet())
+        {
+            output.store("RecipeLocation" + i, Recipe.KEY_CODEC, entry.getKey());
+            output.putInt("RecipeAmount" + i, entry.getValue());
+            i++;
+        }
     }
 }

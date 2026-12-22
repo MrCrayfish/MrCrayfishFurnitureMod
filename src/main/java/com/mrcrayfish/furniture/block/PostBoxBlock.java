@@ -1,20 +1,19 @@
 package com.mrcrayfish.furniture.block;
 
-import com.google.common.collect.ImmutableList;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import com.mrcrayfish.furniture.client.MailBoxEntry;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import com.mrcrayfish.furniture.common.mail.MailBox;
 import com.mrcrayfish.furniture.common.mail.PostOffice;
 import com.mrcrayfish.furniture.inventory.container.PostBoxMenu;
 import com.mrcrayfish.furniture.util.VoxelShapeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.BlockGetter;
@@ -24,9 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,25 +62,17 @@ public class PostBoxBlock extends FurnitureHorizontalBlock
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPE;
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult result)
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult result)
     {
         if(player instanceof ServerPlayer serverPlayer)
         {
-            NetworkHooks.openScreen(serverPlayer, this.getMenuProvider(state, level, pos), buffer -> {
-                // Send the mailbox data when the player opens the post box
-                List<MailBox> mailBoxes = PostOffice.getMailBoxes(serverPlayer);
-                CompoundTag compound = new CompoundTag();
-                ListTag mailBoxList = new ListTag();
-                mailBoxes.forEach(mailBox -> mailBoxList.add(mailBox.serializeDetails()));
-                compound.put("MailBoxes", mailBoxList);
-                buffer.writeNbt(compound);
-            });
+            serverPlayer.openMenu(this.getMenuProvider(state, level, pos));
         }
         return InteractionResult.SUCCESS;
     }
@@ -91,8 +81,26 @@ public class PostBoxBlock extends FurnitureHorizontalBlock
     @Override
     public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos)
     {
-        return new SimpleMenuProvider((windowId, playerInventory, playerEntity) -> {
-            return new PostBoxMenu(windowId, playerInventory, ContainerLevelAccess.create(level, pos), ImmutableList.of());
-        }, TITLE);
+        return new ExtendedMenuProvider<List<MailBoxEntry>>()
+        {
+            @Override
+            public List<MailBoxEntry> getScreenOpeningData(ServerPlayer player)
+            {
+                // Send the mailbox data when the player opens the post box
+                return PostOffice.getMailBoxes(player).stream().map(MailBox::createEntry).toList();
+            }
+
+            @Override
+            public Component getDisplayName()
+            {
+                return TITLE;
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int windowId, Inventory playerInventory, Player player)
+            {
+                return new PostBoxMenu(windowId, playerInventory, ContainerLevelAccess.create(level, pos), List.of());
+            }
+        };
     }
 }

@@ -1,12 +1,17 @@
 package com.mrcrayfish.furniture.block;
 
+import com.mrcrayfish.furniture.item.TrampolineItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mrcrayfish.furniture.core.ModSounds;
 import com.mrcrayfish.furniture.tileentity.TrampolineBlockEntity;
 import com.mrcrayfish.furniture.util.VoxelShapeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,9 +28,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Author: MrCrayfish
  */
-public class TrampolineBlock extends FurnitureBlock implements EntityBlock
+public class TrampolineBlock extends FurnitureBlock implements LaunchingBlock, EntityBlock
 {
     public static final BooleanProperty NORTH = BooleanProperty.create("north");
     public static final BooleanProperty EAST = BooleanProperty.create("east");
@@ -204,13 +207,13 @@ public class TrampolineBlock extends FurnitureBlock implements EntityBlock
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return this.getShape(state);
     }
 
     @Override
-    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance)
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance)
     {
         if(entity instanceof LivingEntity)
         {
@@ -224,22 +227,22 @@ public class TrampolineBlock extends FurnitureBlock implements EntityBlock
                 maxHeight = trampoline.getCount() * 0.25F;
             }
 
-            float height = entity.fallDistance * strength;
+            float height = (float) fallDistance * strength;
             if(height > 0 && !entity.isShiftKeyDown())
             {
                 if(height > maxHeight - 0.25F) height = maxHeight - 0.25F;
                 entity.setDeltaMovement(entity.getDeltaMovement().multiply(1.0, 0.0, 1.0));
                 entity.push(0, Math.sqrt(0.22 * (height + 0.25F)), 0);
-                if(level.isClientSide)
+                if(level.isClientSide())
                 {
                     for(int i = 0; i < 5; i++)
                     {
-                        level.addParticle(ParticleTypes.ENTITY_EFFECT, entity.xo, entity.yo, entity.zo, 1.0, 1.0, 1.0);
+                        level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFFFFFFFF), entity.xo, entity.yo, entity.zo, 0.0, 0.0, 0.0);
                     }
                 }
                 else
                 {
-                    level.playSound(null, pos, ModSounds.BLOCK_TRAMPOLINE_BOUNCE.get(), SoundSource.BLOCKS, 1.0F, level.random.nextFloat() * 0.2F + 0.9F);
+                    level.playSound(null, pos, ModSounds.BLOCK_TRAMPOLINE_BOUNCE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.2F + 0.9F);
                 }
             }
             entity.fallDistance = 0;
@@ -247,14 +250,14 @@ public class TrampolineBlock extends FurnitureBlock implements EntityBlock
     }
 
     @Override
-    public void updateEntityAfterFallOn(BlockGetter worldIn, Entity entityIn)
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData)
     {
-    }
-
-    @Override
-    public boolean addLandingEffects(BlockState state1, ServerLevel level, BlockPos pos, BlockState state2, LivingEntity entity, int numberOfParticles)
-    {
-        return true;
+        ItemStack stack = super.getCloneItemStack(level, pos, state, includeData);
+        if(level.getBlockEntity(pos) instanceof TrampolineBlockEntity trampoline)
+        {
+            stack.set(DataComponents.BLOCK_ENTITY_DATA, TrampolineItem.colorData(trampoline.getColour()));
+        }
+        return stack;
     }
 
     @Override
@@ -277,12 +280,12 @@ public class TrampolineBlock extends FurnitureBlock implements EntityBlock
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor level, BlockPos pos, BlockPos newPos)
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos newPos, BlockState newState, RandomSource random)
     {
         return this.getTrampolineState(state, level, pos);
     }
 
-    private BlockState getTrampolineState(BlockState state, LevelAccessor level, BlockPos pos)
+    private BlockState getTrampolineState(BlockState state, LevelReader level, BlockPos pos)
     {
         boolean north = level.getBlockState(pos.north()).getBlock() == this;
         boolean east = level.getBlockState(pos.east()).getBlock() == this;
@@ -293,15 +296,6 @@ public class TrampolineBlock extends FurnitureBlock implements EntityBlock
         boolean cornerSouthEast = south && east && level.getBlockState(pos.south().east()).getBlock() != this;
         boolean cornerSouthWest = south && west && level.getBlockState(pos.south().west()).getBlock() != this;
         return state.setValue(NORTH, north).setValue(EAST, east).setValue(SOUTH, south).setValue(WEST, west).setValue(CORNER_NORTH_WEST, cornerNorthWest).setValue(CORNER_NORTH_EAST, cornerNorthEast).setValue(CORNER_SOUTH_EAST, cornerSouthEast).setValue(CORNER_SOUTH_WEST, cornerSouthWest);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving)
-    {
-        if(!state.is(newState.getBlock()))
-        {
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
     }
 
     @Override

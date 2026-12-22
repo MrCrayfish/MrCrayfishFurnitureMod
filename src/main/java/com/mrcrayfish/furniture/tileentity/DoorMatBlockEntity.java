@@ -1,17 +1,18 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.util.BlockEntityUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Author: MrCrayfish
@@ -27,7 +28,7 @@ public class DoorMatBlockEntity extends BlockEntity
 
     public DoorMatBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.DOOR_MAT.get(), pos, state);
+        super(ModBlockEntities.DOOR_MAT, pos, state);
     }
 
     public void setMessage(String message)
@@ -45,41 +46,32 @@ public class DoorMatBlockEntity extends BlockEntity
     }
 
     @Override
-    public void load(CompoundTag compound)
+    protected void loadAdditional(ValueInput input)
     {
-        super.load(compound);
-        if(compound.contains("Message", Tag.TAG_STRING))
+        super.loadAdditional(input);
+        this.message = input.getString("Message").orElse(null);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        if(this.message != null)
         {
-            this.message = compound.getString("Message");
+            output.putString("Message", this.message);
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag)
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
     {
-        super.saveAdditional(tag);
-        if(this.message != null)
-        {
-            tag.putString("Message", this.message);
-        }
+        return this.saveCustomOnly(registries);
     }
 
     @Nullable
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket()
     {
-        return ClientboundBlockEntityDataPacket.create(this, BlockEntity::getUpdateTag);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag()
-    {
-        return this.saveWithFullMetadata();
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt)
-    {
-        this.load(pkt.getTag());
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

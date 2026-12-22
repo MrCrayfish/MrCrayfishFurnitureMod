@@ -1,14 +1,12 @@
 package com.mrcrayfish.furniture.client.gui.screen.inventory;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderPipelines;
 import com.mrcrayfish.furniture.Reference;
 import com.mrcrayfish.furniture.inventory.container.FreezerMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
@@ -16,7 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class FreezerScreen extends AbstractContainerScreen<FreezerMenu>
 {
-    private static final ResourceLocation FREEZER_GUI_TEXTURES = new ResourceLocation(Reference.MOD_ID, "textures/gui/container/freezer.png");
+    private static final Identifier FREEZER_GUI_TEXTURES = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/container/freezer.png");
 
     public FreezerScreen(FreezerMenu container, Inventory playerInventory, Component title)
     {
@@ -24,24 +22,16 @@ public class FreezerScreen extends AbstractContainerScreen<FreezerMenu>
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partialTicks);
-        this.renderTooltip(graphics, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY)
-    {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.blit(FREEZER_GUI_TEXTURES, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
+        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, FREEZER_GUI_TEXTURES, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         if(this.menu.isFueling())
         {
             int fuelLeft = this.menu.getFuelLeftScaled();
-            graphics.blit(FREEZER_GUI_TEXTURES, this.leftPos + 57, this.topPos + 37 + 12 - fuelLeft, 176, 12 - fuelLeft, 14, fuelLeft + 1);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, FREEZER_GUI_TEXTURES, this.leftPos + 57, this.topPos + 37 + 12 - fuelLeft, 176, 12 - fuelLeft, 14, fuelLeft + 1, 256, 256);
         }
         int progress = this.menu.getSolidifyProgressionScaled();
-        graphics.blit(FREEZER_GUI_TEXTURES, this.leftPos + 79, this.topPos + 34, 176, 14, progress + 1, 16);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, FREEZER_GUI_TEXTURES, this.leftPos + 79, this.topPos + 34, 176, 14, progress + 1, 16, 256, 256);
     }
 }

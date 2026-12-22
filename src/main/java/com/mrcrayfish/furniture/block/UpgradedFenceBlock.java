@@ -1,25 +1,24 @@
 package com.mrcrayfish.furniture.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mrcrayfish.furniture.common.ModTags;
 import com.mrcrayfish.furniture.util.VoxelShapeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,7 +115,7 @@ public class UpgradedFenceBlock extends FurnitureWaterloggedBlock
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPES.get(state);
     }
@@ -134,12 +133,12 @@ public class UpgradedFenceBlock extends FurnitureWaterloggedBlock
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor level, BlockPos pos, BlockPos newPos)
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos newPos, BlockState newState, RandomSource random)
     {
         return this.getFenceState(state, level, pos);
     }
 
-    private BlockState getFenceState(BlockState state, LevelAccessor level, BlockPos pos)
+    private BlockState getFenceState(BlockState state, LevelReader level, BlockPos pos)
     {
         boolean north = this.canConnectToBlock(level, pos, Direction.NORTH);
         boolean east = this.canConnectToBlock(level, pos, Direction.EAST);
@@ -148,7 +147,7 @@ public class UpgradedFenceBlock extends FurnitureWaterloggedBlock
         return state.setValue(NORTH, north).setValue(EAST, east).setValue(SOUTH, south).setValue(WEST, west);
     }
 
-    private boolean canConnectToBlock(LevelAccessor level, BlockPos pos, Direction direction)
+    private boolean canConnectToBlock(LevelReader level, BlockPos pos, Direction direction)
     {
         BlockPos offsetPos = pos.relative(direction);
         BlockState offsetState = level.getBlockState(offsetPos);
@@ -176,10 +175,4 @@ public class UpgradedFenceBlock extends FurnitureWaterloggedBlock
         builder.add(WEST);
     }
 
-    @Nullable
-    @Override
-    public BlockPathTypes getBlockPathType(BlockState state, BlockGetter world, BlockPos pos, @Nullable Mob entity)
-    {
-        return BlockPathTypes.FENCE;
-    }
 }

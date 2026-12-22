@@ -23,7 +23,7 @@ public class BedsideCabinetBlockEntity extends BasicLootBlockEntity
 {
     public BedsideCabinetBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.BEDSIDE_CABINET.get(), pos, state);
+        super(ModBlockEntities.BEDSIDE_CABINET, pos, state);
     }
 
     protected BedsideCabinetBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state)
@@ -52,27 +52,27 @@ public class BedsideCabinetBlockEntity extends BasicLootBlockEntity
     @Override
     public void onOpen(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_BEDSIDE_CABINET_OPEN.get());
+        this.playDoorSound(state, ModSounds.BLOCK_BEDSIDE_CABINET_OPEN);
         this.setDoorState(state, true);
     }
 
     @Override
     public void onClose(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_BEDSIDE_CABINET_CLOSE.get());
+        this.playDoorSound(state, ModSounds.BLOCK_BEDSIDE_CABINET_CLOSE);
         this.setDoorState(state, false);
     }
 
     private void playDoorSound(BlockState blockState, SoundEvent soundEvent)
     {
-        Vec3i directionVec = blockState.getValue(BedsideCabinetBlock.DIRECTION).getNormal();
+        Vec3i directionVec = blockState.getValue(BedsideCabinetBlock.DIRECTION).getUnitVec3i();
         double x = this.worldPosition.getX() + 0.5D + directionVec.getX() / 2.0D;
         double y = this.worldPosition.getY() + 0.5D + directionVec.getY() / 2.0D;
         double z = this.worldPosition.getZ() + 0.5D + directionVec.getZ() / 2.0D;
         Level level = this.getLevel();
         if(level != null)
         {
-            level.playSound(null, x, y, z, soundEvent, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+            level.playSound(null, x, y, z, soundEvent, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
         }
     }
 

@@ -1,27 +1,40 @@
 package com.mrcrayfish.furniture.core;
 
-import com.mrcrayfish.furniture.FurnitureMod;
 import com.mrcrayfish.furniture.Reference;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.ToolMaterial;
 
-import java.util.function.Supplier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
 
 /**
  * Author: MrCrayfish
  */
 public class ModItems
 {
-    public static final DeferredRegister<Item> REGISTER = DeferredRegister.create(ForgeRegistries.ITEMS, Reference.MOD_ID);
+    private static final List<Item> ALL = new ArrayList<>();
 
-    public static final RegistryObject<Item> SPATULA = register("spatula", () -> new SwordItem(Tiers.IRON, 3, -1.4F, new Item.Properties()));
+    public static final Item SPATULA = register("spatula", Item::new, new Item.Properties().sword(ToolMaterial.IRON, 3, -1.4F));
 
-    private static RegistryObject<Item> register(String name, Supplier<Item> item)
+    public static void init() {}
+
+    /** Every item of the mod, in the order of the creative tab. */
+    public static List<Item> all()
     {
-        return REGISTER.register(name, item);
+        return Collections.unmodifiableList(ALL);
+    }
+
+    static Item register(String name, Function<Item.Properties, ? extends Item> factory, Item.Properties properties)
+    {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Reference.id(name));
+        Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+        ALL.add(item);
+        return item;
     }
 }

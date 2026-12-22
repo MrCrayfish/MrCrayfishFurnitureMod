@@ -1,62 +1,85 @@
 package com.mrcrayfish.furniture;
 
-import net.minecraftforge.common.ForgeConfigSpec;
-import org.apache.commons.lang3.tuple.Pair;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 
 /**
- * Author: MrCrayfish
+ * The settings of the mod, read once from <code>config/cfm.properties</code>.
  */
-public class FurnitureConfig
+public record FurnitureConfig(int maxMailQueue, int pullMailInterval, boolean drawCollisionShapes)
 {
-    public static class Client
-    {
-        public final ForgeConfigSpec.BooleanValue drawCollisionShapes;
+    private static FurnitureConfig instance = new FurnitureConfig(20, 20, false);
 
-        Client(ForgeConfigSpec.Builder builder)
+    public static FurnitureConfig get()
+    {
+        return instance;
+    }
+
+    static void load()
+    {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("cfm.properties");
+        try
         {
-            builder.comment("Client configuration settings").push("client");
-            this.drawCollisionShapes = builder
-                    .comment("Draws the collision shape rather than the selection shape when hovering blocks. Used for debugging collisions.")
-                    .translation("cfm.configgui.drawCollisionShapes")
-                    .define("drawCollisionShapes", false);
-            builder.pop();
+            if(Files.exists(file))
+            {
+                Properties values = new Properties();
+                try(Reader reader = Files.newBufferedReader(file))
+                {
+                    values.load(reader);
+                }
+                instance = read(values);
+            }
+            else
+            {
+                Files.createDirectories(file.getParent());
+                try(Writer writer = Files.newBufferedWriter(file))
+                {
+                    writer.write(instance.describe());
+                }
+            }
+        }
+        catch(IOException e)
+        {
+            FurnitureMod.LOGGER.error("Could not read {}, using the default settings", file, e);
         }
     }
 
-    public static class Common
+    private static FurnitureConfig read(Properties values)
     {
-        public final ForgeConfigSpec.IntValue maxMailQueue;
-        public final ForgeConfigSpec.IntValue pullMailInterval;
+        return new FurnitureConfig(
+                positive(values, "maxMailQueue", instance.maxMailQueue),
+                positive(values, "pullMailInterval", instance.pullMailInterval),
+                Boolean.parseBoolean(values.getProperty("drawCollisionShapes", "false").trim()));
+    }
 
-        Common(ForgeConfigSpec.Builder builder)
+    private static int positive(Properties values, String key, int fallback)
+    {
+        try
         {
-            builder.comment("Mail configuration settings").push("mail");
-            this.maxMailQueue = builder
-                    .comment("The maximum amount of mail that can be in a player's mail queue.")
-                    .translation("cfm.configgui.maxMailQueue")
-                    .defineInRange("maxMailQueue", 20, 1, Integer.MAX_VALUE);
-            this.pullMailInterval = builder
-                    .comment("The interval in ticks for mail boxes to pull mail from the player's queue")
-                    .translation("cfm.configgui.pullMailInterval")
-                    .defineInRange("pullMailInterval", 20, 1, Integer.MAX_VALUE);
-            builder.pop();
+            return Math.max(1, Integer.parseInt(values.getProperty(key, "").trim()));
+        }
+        catch(NumberFormatException e)
+        {
+            FurnitureMod.LOGGER.warn("Setting {} is not a number, using {}", key, fallback);
+            return fallback;
         }
     }
 
-    static final ForgeConfigSpec clientSpec;
-    public static final FurnitureConfig.Client CLIENT;
-
-    static final ForgeConfigSpec commonSpec;
-    public static final FurnitureConfig.Common COMMON;
-
-    static
+    private String describe()
     {
-        final Pair<FurnitureConfig.Client, ForgeConfigSpec> clientSpecPair = new ForgeConfigSpec.Builder().configure(FurnitureConfig.Client::new);
-        clientSpec = clientSpecPair.getRight();
-        CLIENT = clientSpecPair.getLeft();
-
-        final Pair<FurnitureConfig.Common, ForgeConfigSpec> commonSpecPair = new ForgeConfigSpec.Builder().configure(FurnitureConfig.Common::new);
-        commonSpec = commonSpecPair.getRight();
-        COMMON = commonSpecPair.getLeft();
+        return """
+                # The maximum amount of mail that can be in a player's mail queue.
+                maxMailQueue=%d
+                # The interval in ticks for mail boxes to pull mail from the player's queue.
+                pullMailInterval=%d
+                # Client only. Draws the collision shape rather than the selection shape when hovering blocks.
+                drawCollisionShapes=%b
+                """.formatted(this.maxMailQueue, this.pullMailInterval, this.drawCollisionShapes);
     }
 }

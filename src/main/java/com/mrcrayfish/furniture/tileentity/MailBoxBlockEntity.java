@@ -1,5 +1,13 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.minecraft.world.Containers;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.UUIDUtil;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mrcrayfish.furniture.FurnitureConfig;
 import com.mrcrayfish.furniture.common.mail.Mail;
 import com.mrcrayfish.furniture.common.mail.PostOffice;
@@ -7,8 +15,6 @@ import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.inventory.container.MailBoxMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.MinecraftServer;
@@ -16,18 +22,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
  * Author: MrCrayfish
  */
-public class MailBoxBlockEntity extends BasicLootBlockEntity
+public class MailBoxBlockEntity extends BasicLootBlockEntity implements ExtendedMenuProvider<BlockPos>
 {
     private UUID id;
     private String name = "Mail Box";
@@ -41,7 +46,7 @@ public class MailBoxBlockEntity extends BasicLootBlockEntity
 
     public MailBoxBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.MAIL_BOX.get(), pos, state);
+        super(ModBlockEntities.MAIL_BOX, pos, state);
     }
 
     public void setId(UUID id)
@@ -121,7 +126,7 @@ public class MailBoxBlockEntity extends BasicLootBlockEntity
             return;
 
         // Attempt to register the mail box if it was somehow removed
-        if(!PostOffice.isRegistered(blockEntity.ownerId, blockEntity.id))
+        if(!PostOffice.isRegistered(server, blockEntity.ownerId, blockEntity.id))
         {
             ServerPlayer player = server.getPlayerList().getPlayer(blockEntity.ownerId);
             if(player != null)
@@ -129,14 +134,14 @@ public class MailBoxBlockEntity extends BasicLootBlockEntity
                 PostOffice.registerMailBox(player, blockEntity.id, "Mail Box", blockEntity.worldPosition);
             }
         }
-        else if(!blockEntity.isFull() && server.getTickCount() % FurnitureConfig.COMMON.pullMailInterval.get() == 0)
+        else if(!blockEntity.isFull() && server.getTickCount() % FurnitureConfig.get().pullMailInterval() == 0)
         {
-            Supplier<Mail> supplier = PostOffice.getMailForPlayerMailBox(blockEntity.ownerId, blockEntity.id);
+            Supplier<Mail> supplier = PostOffice.getMailForPlayerMailBox(server, blockEntity.ownerId, blockEntity.id);
             while(!blockEntity.isFull())
             {
                 Mail mail = supplier.get();
                 if(mail == null) break;
-                blockEntity.addItem(mail.getStack());
+                blockEntity.addItem(mail.stack());
             }
         }
     }
@@ -160,74 +165,65 @@ public class MailBoxBlockEntity extends BasicLootBlockEntity
     }
 
     @Override
-    public void load(CompoundTag compound)
+    public BlockPos getScreenOpeningData(ServerPlayer player)
     {
-        super.load(compound);
-        this.readData(compound);
+        return this.worldPosition;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag)
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
-        super.saveAdditional(tag);
-        this.writeData(tag);
+        super.preRemoveSideEffects(pos, state);
+        if(this.level instanceof ServerLevel serverLevel && this.id != null && this.ownerId != null)
+        {
+            /* Drops all items that were queue to be inserted into mail box */
+            Supplier<Mail> supplier = PostOffice.getMailForPlayerMailBox(serverLevel.getServer(), this.ownerId, this.id);
+            for(Mail mail = supplier.get(); mail != null; mail = supplier.get())
+            {
+                Containers.dropItemStack(serverLevel, pos.getX(), pos.getY(), pos.getZ(), mail.stack());
+            }
+
+            /* Unregisters the mail box */
+            PostOffice.unregisterMailBox(serverLevel.getServer(), this.ownerId, this.id);
+        }
     }
 
     @Override
-    public CompoundTag getUpdateTag()
+    protected void loadAdditional(ValueInput input)
     {
-        return this.writeData(new CompoundTag());
+        super.loadAdditional(input);
+        this.id = input.read("MailBoxUUID", UUIDUtil.CODEC).orElse(null);
+        this.name = input.getStringOr("MailBoxName", "Mail Box");
+        this.ownerName = input.getString("OwnerName").orElse(null);
+        this.ownerId = input.read("OwnerUUID", UUIDUtil.CODEC).orElse(null);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        output.storeNullable("MailBoxUUID", UUIDUtil.CODEC, this.id);
+        output.storeNullable("MailBoxName", Codec.STRING, this.name);
+        output.storeNullable("OwnerName", Codec.STRING, this.ownerName);
+        output.storeNullable("OwnerUUID", UUIDUtil.CODEC, this.ownerId);
+    }
+
+    /** Only what the screen needs; the content stays on the server. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    {
+        CompoundTag tag = new CompoundTag();
+        tag.storeNullable("MailBoxUUID", UUIDUtil.CODEC, this.id);
+        tag.storeNullable("MailBoxName", Codec.STRING, this.name);
+        tag.storeNullable("OwnerName", Codec.STRING, this.ownerName);
+        tag.storeNullable("OwnerUUID", UUIDUtil.CODEC, this.ownerId);
+        return tag;
     }
 
     @Nullable
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket()
     {
-        return ClientboundBlockEntityDataPacket.create(this, BlockEntity::getUpdateTag);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt)
-    {
-        CompoundTag compound = pkt.getTag();
-        this.readData(compound);
-    }
-
-    private void readData(CompoundTag compound)
-    {
-        if(compound.hasUUID("MailBoxUUID"))
-        {
-            this.id = compound.getUUID("MailBoxUUID");
-        }
-        if(compound.contains("MailBoxName", Tag.TAG_STRING))
-        {
-            this.name = compound.getString("MailBoxName");
-        }
-        if(compound.contains("OwnerName", Tag.TAG_STRING))
-        {
-            this.ownerName = compound.getString("OwnerName");
-        }
-        if(compound.hasUUID("OwnerUUID"))
-        {
-            this.ownerId = compound.getUUID("OwnerUUID");
-        }
-    }
-
-    private CompoundTag writeData(CompoundTag compound)
-    {
-        if(this.id != null)
-        {
-            compound.putUUID("MailBoxUUID", this.id);
-        }
-        if(this.name != null)
-        {
-            compound.putString("MailBoxName", this.name);
-        }
-        if(this.ownerName != null && this.ownerId != null)
-        {
-            compound.putString("OwnerName", this.ownerName);
-            compound.putUUID("OwnerUUID", this.ownerId);
-        }
-        return compound;
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

@@ -1,19 +1,24 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import com.mrcrayfish.furniture.item.TrampolineItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.util.BlockEntityUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -27,18 +32,12 @@ public class TrampolineBlockEntity extends BlockEntity
 
     public TrampolineBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.TRAMPOLINE.get(), pos, state);
+        super(ModBlockEntities.TRAMPOLINE, pos, state);
     }
 
     protected TrampolineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state)
     {
         super(type, pos, state);
-    }
-
-    @Override
-    public void onLoad()
-    {
-        BlockEntityUtil.sendUpdatePacket(this);
     }
 
     public void setCount(int count)
@@ -60,6 +59,7 @@ public class TrampolineBlockEntity extends BlockEntity
     public void setColour(DyeColor colour)
     {
         this.colour = colour;
+        BlockEntityUtil.sendUpdatePacket(this);
     }
 
     public void updateCount()
@@ -89,23 +89,45 @@ public class TrampolineBlockEntity extends BlockEntity
     }
 
     @Override
-    public void load(CompoundTag compound)
+    protected void loadAdditional(ValueInput input)
     {
-        super.load(compound);
-        this.readData(compound);
+        super.loadAdditional(input);
+        DyeColor previous = this.colour;
+        this.count = input.getIntOr("Count", 1);
+        this.colour = DyeColor.byId(input.getIntOr("Color", DyeColor.WHITE.getId()));
+        if(this.colour != previous && this.level != null && this.level.isClientSide())
+        {
+            // The colour is part of the chunk mesh, which has to be drawn again
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag)
+    protected void saveAdditional(ValueOutput output)
     {
-        super.saveAdditional(tag);
-        this.writeData(tag);
+        super.saveAdditional(output);
+        output.putInt("Count", this.count);
+        output.putInt("Color", this.colour.getId());
+    }
+
+    /** A broken or picked trampoline keeps its colour. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        components.set(DataComponents.BLOCK_ENTITY_DATA, TrampolineItem.colorData(this.colour));
     }
 
     @Override
-    public CompoundTag getUpdateTag()
+    public Object getRenderData()
     {
-        return this.saveWithFullMetadata();
+        return this.colour;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    {
+        return this.saveCustomOnly(registries);
     }
 
     @Nullable
@@ -113,31 +135,5 @@ public class TrampolineBlockEntity extends BlockEntity
     public ClientboundBlockEntityDataPacket getUpdatePacket()
     {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt)
-    {
-        CompoundTag compound = pkt.getTag();
-        this.readData(compound);
-    }
-
-    private void readData(CompoundTag compound)
-    {
-        if(compound.contains("Count", Tag.TAG_INT))
-        {
-            this.count = compound.getInt("Count");
-        }
-        if(compound.contains("Color", Tag.TAG_INT))
-        {
-            this.colour = DyeColor.byId(compound.getInt("Color"));
-        }
-    }
-
-    private CompoundTag writeData(CompoundTag compound)
-    {
-        compound.putInt("Count", this.count);
-        compound.putInt("Color", this.colour.getId());
-        return compound;
     }
 }

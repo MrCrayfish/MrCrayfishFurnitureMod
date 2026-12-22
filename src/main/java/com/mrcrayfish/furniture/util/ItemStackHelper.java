@@ -1,54 +1,34 @@
 package com.mrcrayfish.furniture.util;
 
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
-//import net.minecraft.world.item.ItemStack;
-
-/**
- * Author: MrCrayfish
- */
 public class ItemStackHelper
 {
-    public static CompoundTag saveAllItems(String key, CompoundTag tag, NonNullList<ItemStack> list)
+    public static void saveAllItems(String key, ValueOutput output, NonNullList<ItemStack> list)
     {
-        return saveAllItems(key, tag, list, true);
-    }
-
-    public static CompoundTag saveAllItems(String key, CompoundTag tag, NonNullList<ItemStack> list, boolean saveEmpty)
-    {
-        ListTag listTag = new ListTag();
-        for(int i = 0; i < list.size(); ++i)
+        ValueOutput.TypedOutputList<ItemStackWithSlot> items = output.list(key, ItemStackWithSlot.CODEC);
+        for(int i = 0; i < list.size(); i++)
         {
             ItemStack stack = list.get(i);
             if(!stack.isEmpty())
             {
-                CompoundTag itemCompound = new CompoundTag();
-                itemCompound.putByte("Slot", (byte) i);
-                stack.save(itemCompound);
-                listTag.add(itemCompound);
+                items.add(new ItemStackWithSlot(i, stack));
             }
         }
-        if(!listTag.isEmpty() || saveEmpty)
-        {
-            tag.put(key, listTag);
-        }
-        return tag;
     }
 
-    public static void loadAllItems(String key, CompoundTag tag, NonNullList<ItemStack> list)
+    public static void loadAllItems(String key, ValueInput input, NonNullList<ItemStack> list)
     {
-        ListTag listTag = tag.getList(key, Tag.TAG_COMPOUND);
-        for(int i = 0; i < listTag.size(); i++)
+        list.clear();
+        for(ItemStackWithSlot item : input.listOrEmpty(key, ItemStackWithSlot.CODEC))
         {
-            CompoundTag slotCompound = listTag.getCompound(i);
-            int j = slotCompound.getByte("Slot") & 255;
-            if(j < list.size())
+            if(item.isValidInContainer(list.size()))
             {
-                list.set(j, ItemStack.of(slotCompound));
+                list.set(item.slot(), item.stack());
             }
         }
     }

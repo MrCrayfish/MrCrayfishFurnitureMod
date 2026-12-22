@@ -11,8 +11,6 @@ import com.mrcrayfish.furniture.util.VoxelShapeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -28,13 +26,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * Author: MrCrayfish
@@ -74,7 +70,7 @@ public class MailBoxBlock extends FurnitureHorizontalBlock implements EntityBloc
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPES.get(state);
     }
@@ -97,35 +93,7 @@ public class MailBoxBlock extends FurnitureHorizontalBlock implements EntityBloc
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving)
-    {
-        if(!level.isClientSide())
-        {
-            BlockEntity tileEntity = level.getBlockEntity(pos);
-            if(tileEntity instanceof MailBoxBlockEntity)
-            {
-                MailBoxBlockEntity mailBox = (MailBoxBlockEntity) tileEntity;
-                if(mailBox.getId() != null && mailBox.getOwnerId() != null)
-                {
-                    /* Drops all items that were queue to be inserted into mail box */
-                    Supplier<Mail> supplier = PostOffice.getMailForPlayerMailBox(mailBox.getOwnerId(), mailBox.getId());
-                    while(true)
-                    {
-                        Mail mail = supplier.get();
-                        if(mail == null) break;
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), mail.getStack());
-                    }
-
-                    /* Unregisters the mail box */
-                    PostOffice.unregisterMailBox(mailBox.getOwnerId(), mailBox.getId());
-                }
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
-    }
-
-    @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult result)
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult result)
     {
         if(!level.isClientSide())
         {
@@ -135,7 +103,7 @@ public class MailBoxBlock extends FurnitureHorizontalBlock implements EntityBloc
                 blockEntity.updateIdAndAttemptClaim(serverPlayer);
                 blockEntity.updateOwnerName(serverPlayer);
                 BlockEntityUtil.sendUpdatePacket(blockEntity);
-                NetworkHooks.openScreen(serverPlayer, blockEntity, pos);
+                serverPlayer.openMenu(blockEntity);
             }
         }
         return InteractionResult.SUCCESS;
@@ -151,7 +119,7 @@ public class MailBoxBlock extends FurnitureHorizontalBlock implements EntityBloc
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return createMailBoxTicker(level, type, ModBlockEntities.MAIL_BOX.get());
+        return createMailBoxTicker(level, type, ModBlockEntities.MAIL_BOX);
     }
 
     @Nullable

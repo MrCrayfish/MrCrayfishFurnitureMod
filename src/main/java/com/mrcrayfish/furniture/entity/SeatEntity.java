@@ -1,11 +1,14 @@
 package com.mrcrayfish.furniture.entity;
 
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mrcrayfish.furniture.core.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -15,7 +18,6 @@ import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 
 import java.util.List;
 
@@ -24,15 +26,15 @@ import java.util.List;
  */
 public class SeatEntity extends Entity
 {
-    public SeatEntity(Level level)
+    public SeatEntity(EntityType<? extends SeatEntity> type, Level level)
     {
-        super(ModEntities.SEAT.get(), level);
+        super(type, level);
         this.noPhysics = true;
     }
 
     private SeatEntity(Level level, BlockPos source, double yOffset, Direction direction)
     {
-        this(level);
+        this(ModEntities.SEAT, level);
         this.setPos(source.getX() + 0.5, source.getY() + yOffset, source.getZ() + 0.5);
         this.setRot(direction.getOpposite().toYRot(), 0F);
     }
@@ -41,7 +43,7 @@ public class SeatEntity extends Entity
     public void tick()
     {
         super.tick();
-        if(!this.level().isClientSide)
+        if(!this.level().isClientSide())
         {
             if(this.getPassengers().isEmpty() || this.level().isEmptyBlock(this.blockPosition()))
             {
@@ -52,30 +54,9 @@ public class SeatEntity extends Entity
     }
 
     @Override
-    protected void defineSynchedData() {}
-
-    @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {}
-
-    @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {}
-
-    @Override
-    public double getPassengersRidingOffset()
-    {
-        return 0.0;
-    }
-
-    @Override
     protected boolean canRide(Entity entity)
     {
         return true;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket()
-    {
-        return NetworkHooks.getEntitySpawningPacket(this);
     }
 
     public static InteractionResult create(Level level, BlockPos pos, double yOffset, Player player, Direction direction)
@@ -87,7 +68,7 @@ public class SeatEntity extends Entity
             {
                 SeatEntity seat = new SeatEntity(level, pos, yOffset, direction);
                 level.addFreshEntity(seat);
-                player.startRiding(seat, false);
+                player.startRiding(seat);
             }
         }
         return InteractionResult.SUCCESS;
@@ -137,5 +118,20 @@ public class SeatEntity extends Entity
         passenger.yRotO += clampedYaw - wrappedYaw;
         passenger.setYRot(passenger.getYRot() + clampedYaw - wrappedYaw);
         passenger.setYHeadRot(passenger.getYRot());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {}
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {}
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
+    {
+        return false;
     }
 }

@@ -27,7 +27,7 @@ public class RockPath extends FurnitureWaterloggedBlock
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter reader, BlockPos pos)
+    public VoxelShape getOcclusionShape(BlockState state)
     {
         return SHAPE;
     }

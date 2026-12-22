@@ -1,21 +1,20 @@
 package com.mrcrayfish.furniture.item;
 
 import com.mrcrayfish.furniture.Reference;
-import com.mrcrayfish.furniture.tileentity.TrampolineBlockEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
+import com.mrcrayfish.furniture.core.ModBlockEntities;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 /**
@@ -23,38 +22,34 @@ import java.util.function.Consumer;
  */
 public class TrampolineItem extends BlockItem implements CreativeItem
 {
-    public TrampolineItem(Block blockIn, Item.Properties builder)
+    private static final String COLOR = "Color";
+
+    public TrampolineItem(Block block, Item.Properties properties)
     {
-        super(blockIn, builder);
+        super(block, properties);
+    }
+
+    /** The colour of the trampoline in the stack, or null for a trampoline without one. */
+    @Nullable
+    public static DyeColor getColor(DataComponentGetter stack)
+    {
+        TypedEntityData<BlockEntityType<?>> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        return data != null ? data.copyTagWithoutId().getInt(COLOR).map(DyeColor::byId).orElse(null) : null;
+    }
+
+    /** The block entity data of a trampoline of this colour. */
+    public static TypedEntityData<BlockEntityType<?>> colorData(DyeColor color)
+    {
+        CompoundTag data = new CompoundTag();
+        data.putInt(COLOR, color.getId());
+        return TypedEntityData.of(ModBlockEntities.TRAMPOLINE, data);
     }
 
     @Override
-    protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack stack, BlockState state)
+    public Component getName(ItemStack stack)
     {
-        super.updateCustomBlockEntityTag(pos, level, player, stack, state);
-        CompoundTag blockEntityTag = stack.getTagElement("BlockEntityTag");
-        if(blockEntityTag != null)
-        {
-            DyeColor color = DyeColor.byId(blockEntityTag.getInt("Color"));
-            if(level.getBlockEntity(pos) instanceof TrampolineBlockEntity blockEntity)
-            {
-                blockEntity.setColour(color);
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public String getDescriptionId(ItemStack stack)
-    {
-        CompoundTag tag = stack.getTag();
-        if(tag != null)
-        {
-            CompoundTag blockEntityTag = tag.getCompound("BlockEntityTag");
-            DyeColor color = DyeColor.byId(blockEntityTag.getInt("Color"));
-            return String.format("block.%s.%s_trampoline", Reference.MOD_ID, color.getName());
-        }
-        return super.getDescriptionId(stack);
+        DyeColor color = getColor(stack);
+        return color != null ? Component.translatable("block.%s.%s_trampoline".formatted(Reference.MOD_ID, color.getName())) : super.getName(stack);
     }
 
     @Override
@@ -63,11 +58,7 @@ public class TrampolineItem extends BlockItem implements CreativeItem
         for(DyeColor color : DyeColor.values())
         {
             ItemStack stack = new ItemStack(this);
-            CompoundTag tag = new CompoundTag();
-            CompoundTag blockEntityTag = new CompoundTag();
-            blockEntityTag.putInt("Color", color.getId());
-            tag.put("BlockEntityTag", blockEntityTag);
-            stack.setTag(tag);
+            stack.set(DataComponents.BLOCK_ENTITY_DATA, colorData(color));
             output.accept(stack);
         }
     }

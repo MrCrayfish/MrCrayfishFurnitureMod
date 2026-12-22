@@ -18,7 +18,7 @@ public class CrateMenu extends AbstractContainerMenu
 
     public CrateMenu(int windowId, Inventory playerInventory, CrateBlockEntity blockEntity, boolean locked)
     {
-        super(ModContainers.CRATE.get(), windowId);
+        super(ModContainers.CRATE, windowId);
         this.blockEntity = blockEntity;
         blockEntity.startOpen(playerInventory.player);
 

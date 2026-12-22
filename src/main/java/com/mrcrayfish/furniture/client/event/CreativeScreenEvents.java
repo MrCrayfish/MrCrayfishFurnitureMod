@@ -1,9 +1,12 @@
 package com.mrcrayfish.furniture.client.event;
 
+import com.mrcrayfish.furniture.mixin.client.AbstractContainerScreenAccessor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import com.google.common.collect.Lists;
-import com.mrcrayfish.furniture.FurnitureMod;
 import com.mrcrayfish.furniture.Reference;
-import com.mrcrayfish.furniture.client.ClientHandler;
 import com.mrcrayfish.furniture.client.gui.widget.button.IconButton;
 import com.mrcrayfish.furniture.client.gui.widget.button.TagButton;
 import com.mrcrayfish.furniture.common.ModTags;
@@ -18,32 +21,26 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Author: MrCrayfish
  */
 public class CreativeScreenEvents
 {
-    private static final ResourceLocation ICONS = new ResourceLocation(Reference.MOD_ID, "textures/gui/icons.png");
+    private static final Identifier ICONS = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/icons.png");
     private static int startIndex;
     private static CreativeModeTab lastTab = CreativeModeTabs.getDefaultTab();
 
@@ -56,83 +53,91 @@ public class CreativeScreenEvents
     private int guiCenterX = 0;
     private int guiCenterY = 0;
 
-    @SubscribeEvent
-    public void onPlayerLogout(ClientPlayerNetworkEvent.LoggingOut event)
+    public static void register()
+    {
+        CreativeScreenEvents events = new CreativeScreenEvents();
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> events.forgetFilters());
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            events.onScreenInit(screen);
+            if(screen instanceof CreativeModeInventoryScreen creativeScreen)
+            {
+                ScreenEvents.afterExtract(screen).register((current, graphics, mouseX, mouseY, partialTicks) -> events.onScreenDraw(creativeScreen));
+            }
+        });
+    }
+
+    private void forgetFilters()
     {
         this.filters = null;
     }
 
-    @SubscribeEvent
-    public void onScreenInit(ScreenEvent.Init.Post event)
+    private void onScreenInit(Screen screen)
     {
-        if(event.getScreen() instanceof CreativeModeInventoryScreen creativeScreen)
+        if(screen instanceof CreativeModeInventoryScreen creativeScreen)
         {
+            List<AbstractWidget> widgets = Screens.getWidgets(screen);
             if(this.filters == null)
             {
                 this.compileItems();
             }
 
-            this.guiCenterX = creativeScreen.getGuiLeft();
-            this.guiCenterY = creativeScreen.getGuiTop();
+            this.guiCenterX = ((AbstractContainerScreenAccessor) creativeScreen).cfm$getLeftPos();
+            this.guiCenterY = ((AbstractContainerScreenAccessor) creativeScreen).cfm$getTopPos();
             this.buttons = this.createTagButtons();
-            this.buttons.forEach(event::addListener);
+            widgets.addAll(this.buttons);
 
-            event.addListener(this.btnScrollUp = new IconButton(this.guiCenterX - 22, this.guiCenterY - 12, button -> {
+            widgets.add(this.btnScrollUp = new IconButton(this.guiCenterX - 22, this.guiCenterY - 12, button -> {
                 if(startIndex > 0) startIndex--;
                 this.updateTagButtons();
             }, ICONS, 64, 0));
 
-            event.addListener(this.btnScrollDown = new IconButton(this.guiCenterX - 22, this.guiCenterY + 127, button -> {
+            widgets.add(this.btnScrollDown = new IconButton(this.guiCenterX - 22, this.guiCenterY + 127, button -> {
                 if(startIndex <= filters.size() - 4 - 1) startIndex++;
                 this.updateTagButtons();
             }, ICONS, 80, 0));
 
-            event.addListener(this.btnEnableAll = new IconButton(this.guiCenterX - 50, this.guiCenterY + 10, button -> {
+            widgets.add(this.btnEnableAll = new IconButton(this.guiCenterX - 50, this.guiCenterY + 10, button -> {
                 this.filters.forEach(filters -> filters.setEnabled(true));
                 this.buttons.forEach(TagButton::updateState);
-                Screen screen = Minecraft.getInstance().screen;
-                if(screen instanceof CreativeModeInventoryScreen)
+                Screen current = Minecraft.getInstance().gui.screen();
+                if(current instanceof CreativeModeInventoryScreen)
                 {
-                    this.updateItems((CreativeModeInventoryScreen) screen);
+                    this.updateItems((CreativeModeInventoryScreen) current);
                 }
             }, ICONS, 96, 0));
             this.btnEnableAll.setTooltip(Tooltip.create(Component.translatable("gui.button.cfm.enable_filters")));
 
-            event.addListener(this.btnDisableAll = new IconButton(this.guiCenterX - 50, this.guiCenterY + 32, button -> {
+            widgets.add(this.btnDisableAll = new IconButton(this.guiCenterX - 50, this.guiCenterY + 32, button -> {
                 this.filters.forEach(filters -> filters.setEnabled(false));
                 this.buttons.forEach(TagButton::updateState);
-                Screen screen = Minecraft.getInstance().screen;
-                if(screen instanceof CreativeModeInventoryScreen)
+                Screen current = Minecraft.getInstance().gui.screen();
+                if(current instanceof CreativeModeInventoryScreen)
                 {
-                    this.updateItems((CreativeModeInventoryScreen) screen);
+                    this.updateItems((CreativeModeInventoryScreen) current);
                 }
             }, ICONS, 112, 0));
             this.btnDisableAll.setTooltip(Tooltip.create(Component.translatable("gui.button.cfm.disable_filters")));
 
-            this.onSwitchCreativeTab(CreativeModeInventoryScreen.selectedTab, creativeScreen);
+            this.onSwitchCreativeTab(creativeScreen.getSelectedTab(), creativeScreen);
         }
     }
 
-    @SubscribeEvent
-    public void onScreenDrawPost(ScreenEvent.Render.Post event)
+    private void onScreenDraw(CreativeModeInventoryScreen creativeScreen)
     {
-        if(event.getScreen() instanceof CreativeModeInventoryScreen creativeScreen)
-        {
-            this.guiCenterX = creativeScreen.getGuiLeft();
-            this.guiCenterY = creativeScreen.getGuiTop();
+        this.guiCenterX = ((AbstractContainerScreenAccessor) creativeScreen).cfm$getLeftPos();
+        this.guiCenterY = ((AbstractContainerScreenAccessor) creativeScreen).cfm$getTopPos();
 
-            CreativeModeTab tab = CreativeModeInventoryScreen.selectedTab;
-            if(lastTab != tab)
-            {
-                this.onSwitchCreativeTab(tab, creativeScreen);
-                lastTab = tab;
-            }
+        CreativeModeTab tab = creativeScreen.getSelectedTab();
+        if(lastTab != tab)
+        {
+            this.onSwitchCreativeTab(tab, creativeScreen);
+            lastTab = tab;
         }
     }
 
     private void onSwitchCreativeTab(CreativeModeTab tab, CreativeModeInventoryScreen screen)
     {
-        if(tab == ModCreativeTabs.MAIN.get())
+        if(tab == ModCreativeTabs.MAIN)
         {
             this.btnScrollUp.visible = true;
             this.btnScrollDown.visible = true;
@@ -157,8 +162,8 @@ public class CreativeScreenEvents
         for(TagFilter filter : this.filters)
         {
             TagButton tagButton = new TagButton(this.guiCenterX - 28, this.guiCenterY, filter, button -> {
-                Screen screen = Minecraft.getInstance().screen;
-                if(screen instanceof CreativeModeInventoryScreen creativeScreen)
+                Screen current = Minecraft.getInstance().gui.screen();
+                if(current instanceof CreativeModeInventoryScreen creativeScreen)
                 {
                     this.updateItems(creativeScreen);
                 }
@@ -216,27 +221,24 @@ public class CreativeScreenEvents
     private void compileItems()
     {
         TagFilter[] filters = new TagFilter[] {
-            new TagFilter(ModTags.Items.GENERAL, new ItemStack(ModBlocks.CHAIR_OAK.get())),
-            new TagFilter(ModTags.Items.STORAGE, new ItemStack(ModBlocks.CABINET_OAK.get())),
-            new TagFilter(ModTags.Items.BEDROOM, new ItemStack(ModBlocks.DESK_OAK.get())),
-            new TagFilter(ModTags.Items.OUTDOORS, new ItemStack(ModBlocks.MAIL_BOX_OAK.get())),
-            new TagFilter(ModTags.Items.KITCHEN, new ItemStack(ModBlocks.KITCHEN_COUNTER_CYAN.get())),
-            new TagFilter(ModTags.Items.ITEMS, new ItemStack(ModItems.SPATULA.get()))
+            new TagFilter(ModTags.Items.GENERAL, new ItemStack(ModBlocks.CHAIR_OAK)),
+            new TagFilter(ModTags.Items.STORAGE, new ItemStack(ModBlocks.CABINET_OAK)),
+            new TagFilter(ModTags.Items.BEDROOM, new ItemStack(ModBlocks.DESK_OAK)),
+            new TagFilter(ModTags.Items.OUTDOORS, new ItemStack(ModBlocks.MAIL_BOX_OAK)),
+            new TagFilter(ModTags.Items.KITCHEN, new ItemStack(ModBlocks.KITCHEN_COUNTER_CYAN)),
+            new TagFilter(ModTags.Items.ITEMS, new ItemStack(ModItems.SPATULA))
         };
 
-        ForgeRegistries.ITEMS.getValues().stream()
-            .filter(item -> Objects.requireNonNull(ForgeRegistries.ITEMS.getKey(item)).getNamespace().equals(Reference.MOD_ID))
-            .forEach(item -> {
-                ForgeRegistries.ITEMS.getHolder(item).ifPresent(holder -> {
-                    holder.tags().forEach(tagKey -> {
-                        for(TagFilter filter : filters) {
-                            if(tagKey == filter.getTag()) {
-                                filter.add(item);
-                            }
-                        }
-                    });
-                });
-        });
+        for(Item item : ModItems.all())
+        {
+            for(TagFilter filter : filters)
+            {
+                if(new ItemStack(item).is(filter.getTag()))
+                {
+                    filter.add(item);
+                }
+            }
+        }
 
         this.filters = new ArrayList<>();
         this.filters.addAll(Arrays.asList(filters));
@@ -292,7 +294,7 @@ public class CreativeScreenEvents
 
         public void add(Block block)
         {
-            this.items.add(Item.byBlock(block));
+            this.items.add(block.asItem());
         }
 
         public List<Item> getItems()

@@ -23,12 +23,6 @@ public class BlockSupplierItem extends BlockItem
     }
 
     @Override
-    public String getDescriptionId()
-    {
-        return this.block.getDescriptionId();
-    }
-
-    @Override
     public Block getBlock()
     {
         return this.supplier.get();

@@ -28,7 +28,7 @@ public class FridgeBlockEntity extends BasicLootBlockEntity
 
     public FridgeBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.FRIDGE.get(), pos, state);
+        super(ModBlockEntities.FRIDGE, pos, state);
     }
 
     @Override
@@ -52,20 +52,20 @@ public class FridgeBlockEntity extends BasicLootBlockEntity
     @Override
     public void onOpen(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_OPEN.get());
+        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_OPEN);
         this.setDoorState(state, true);
     }
 
     @Override
     public void onClose(Level level, BlockPos pos, BlockState state)
     {
-        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_CLOSE.get());
+        this.playDoorSound(state, ModSounds.BLOCK_FRIDGE_CLOSE);
         this.setDoorState(state, false);
     }
 
     private void playDoorSound(BlockState state, SoundEvent event)
     {
-        Vec3i directionVec = state.getValue(FridgeBlock.DIRECTION).getOpposite().getNormal();
+        Vec3i directionVec = state.getValue(FridgeBlock.DIRECTION).getOpposite().getUnitVec3i();
         double x = this.worldPosition.getX() + 0.5D + directionVec.getX() / 2.0D;
         double y = this.worldPosition.getY() + 0.5D + directionVec.getY() / 2.0D;
         double z = this.worldPosition.getZ() + 0.5D + directionVec.getZ() / 2.0D;

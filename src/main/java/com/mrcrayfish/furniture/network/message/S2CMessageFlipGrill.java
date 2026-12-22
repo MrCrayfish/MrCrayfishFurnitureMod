@@ -1,55 +1,26 @@
 package com.mrcrayfish.furniture.network.message;
 
-import com.mrcrayfish.furniture.network.play.ClientPlayHandler;
+import com.mrcrayfish.furniture.Reference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
+import net.minecraft.network.codec.ByteBufCodecs;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Author: MrCrayfish
  */
-public class S2CMessageFlipGrill implements IMessage<S2CMessageFlipGrill>
+public record S2CMessageFlipGrill(BlockPos pos, int position) implements CustomPacketPayload
 {
-    private BlockPos pos;
-    private int position;
-
-    public S2CMessageFlipGrill() {}
-
-    public S2CMessageFlipGrill(BlockPos pos, int position)
-    {
-        this.pos = pos;
-        this.position = position;
-    }
+    public static final Type<S2CMessageFlipGrill> TYPE = new Type<>(Reference.id("flip_grill"));
+    public static final StreamCodec<ByteBuf, S2CMessageFlipGrill> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, S2CMessageFlipGrill::pos,
+            ByteBufCodecs.VAR_INT, S2CMessageFlipGrill::position,
+            S2CMessageFlipGrill::new);
 
     @Override
-    public void encode(S2CMessageFlipGrill message, FriendlyByteBuf buffer)
+    public Type<S2CMessageFlipGrill> type()
     {
-        buffer.writeBlockPos(message.pos);
-        buffer.writeInt(message.position);
-    }
-
-    @Override
-    public S2CMessageFlipGrill decode(FriendlyByteBuf buffer)
-    {
-        return new S2CMessageFlipGrill(buffer.readBlockPos(), buffer.readInt());
-    }
-
-    @Override
-    public void handle(S2CMessageFlipGrill message, Supplier<NetworkEvent.Context> supplier)
-    {
-        supplier.get().enqueueWork(() -> ClientPlayHandler.handleFlipGrillMessage(message));
-        supplier.get().setPacketHandled(true);
-    }
-
-    public BlockPos getPos()
-    {
-        return this.pos;
-    }
-
-    public int getPosition()
-    {
-        return this.position;
+        return TYPE;
     }
 }

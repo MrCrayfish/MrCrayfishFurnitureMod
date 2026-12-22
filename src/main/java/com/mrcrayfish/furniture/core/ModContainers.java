@@ -9,54 +9,37 @@ import com.mrcrayfish.furniture.inventory.container.PostBoxMenu;
 import com.mrcrayfish.furniture.tileentity.CrateBlockEntity;
 import com.mrcrayfish.furniture.tileentity.FreezerBlockEntity;
 import com.mrcrayfish.furniture.tileentity.MailBoxBlockEntity;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.world.flag.FeatureFlags;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraftforge.network.IContainerFactory;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Author: MrCrayfish
  */
 public class ModContainers
 {
-    public static final DeferredRegister<MenuType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.MENU_TYPES, Reference.MOD_ID);
+    public static final MenuType<CrateMenu> CRATE = register("crate", (windowId, inventory, pos) -> {
+        CrateBlockEntity crate = (CrateBlockEntity) inventory.player.level().getBlockEntity(pos);
+        return new CrateMenu(windowId, inventory, crate, crate.isOwnerLocked());
+    }, BlockPos.STREAM_CODEC.cast());
+    public static final MenuType<PostBoxMenu> POST_BOX = register("post_box", PostBoxMenu::new, MailBoxEntry.STREAM_CODEC.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list()));
+    public static final MenuType<MailBoxMenu> MAIL_BOX = register("mail_box", (windowId, inventory, pos) ->
+            new MailBoxMenu(windowId, inventory, (MailBoxBlockEntity) inventory.player.level().getBlockEntity(pos)), BlockPos.STREAM_CODEC.cast());
+    public static final MenuType<FreezerMenu> FREEZER = register("freezer", (windowId, inventory, pos) ->
+            new FreezerMenu(windowId, inventory, (FreezerBlockEntity) inventory.player.level().getBlockEntity(pos)), BlockPos.STREAM_CODEC.cast());
 
-    @SuppressWarnings("ConstantConditions")
-    public static final RegistryObject<MenuType<CrateMenu>> CRATE = register("crate", (IContainerFactory<CrateMenu>) (windowId, playerInventory, data) -> {
-        CrateBlockEntity crateBlockEntity = (CrateBlockEntity) playerInventory.player.level().getBlockEntity(data.readBlockPos());
-        return new CrateMenu(windowId, playerInventory, crateBlockEntity, crateBlockEntity.isLocked());
-    });
+    public static void init() {}
 
-    public static final RegistryObject<MenuType<PostBoxMenu>> POST_BOX = register("post_box", (IContainerFactory<PostBoxMenu>) (windowId, playerInventory, data) -> {
-        CompoundTag compound = Objects.requireNonNull(data.readNbt());
-        List<MailBoxEntry> entries = new ArrayList<>();
-        ListTag mailBoxList = compound.getList("MailBoxes", Tag.TAG_COMPOUND);
-        mailBoxList.forEach(nbt -> entries.add(new MailBoxEntry((CompoundTag) nbt)));
-        return new PostBoxMenu(windowId, playerInventory, entries);
-    });
-
-    public static final RegistryObject<MenuType<MailBoxMenu>> MAIL_BOX = register("mail_box", (IContainerFactory<MailBoxMenu>) (windowId, playerInventory, data) -> {
-        MailBoxBlockEntity mailBoxBlockEntity = (MailBoxBlockEntity) playerInventory.player.level().getBlockEntity(data.readBlockPos());
-        return new MailBoxMenu(windowId, playerInventory, mailBoxBlockEntity);
-    });
-
-    public static final RegistryObject<MenuType<FreezerMenu>> FREEZER = register("freezer", (IContainerFactory<FreezerMenu>) (windowId, playerInventory, data) -> {
-        FreezerBlockEntity freezerBlockEntity = (FreezerBlockEntity) playerInventory.player.level().getBlockEntity(data.readBlockPos());
-        return new FreezerMenu(windowId, playerInventory, freezerBlockEntity);
-    });
-
-    private static <T extends AbstractContainerMenu> RegistryObject<MenuType<T>> register(String key, MenuType.MenuSupplier<T> supplier)
+    private static <T extends AbstractContainerMenu, D> MenuType<T> register(String name, ExtendedMenuType.ExtendedFactory<T, D> factory, StreamCodec<? super RegistryFriendlyByteBuf, D> codec)
     {
-        return REGISTER.register(key, () -> new MenuType<>(supplier, FeatureFlags.DEFAULT_FLAGS));
+        return Registry.register(BuiltInRegistries.MENU, Reference.id(name), new ExtendedMenuType<>(factory, codec));
     }
 }
