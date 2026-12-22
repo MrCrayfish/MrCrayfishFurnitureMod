@@ -1,8 +1,7 @@
 {
-    "pack": {
-        "description": "MrCrayfish's Furniture Mod resources",
-        "pack_format": 15,
-        "forge:resource_pack_format": 15,
-        "forge:data_pack_format": 15
-    }
+  "pack": {
+    "description": "MrCrayfish's Furniture Mod resources",
+    "min_format": 101,
+    "max_format": 101
+  }
 }

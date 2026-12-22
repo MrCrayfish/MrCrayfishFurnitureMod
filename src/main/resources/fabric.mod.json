@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "cfm",
+  "version": "${version}",
+  "name": "MrCrayfish's Furniture Mod",
+  "description": "MrCrayfish's Furniture Mod is all about adding functioning furniture and decorations. This mod currently adds over eighty unique blocks and is continuely growing with new updates.",
+  "authors": ["MrCrayfish"],
+  "contact": {
+    "homepage": "https://mrcrayfish.com/mods?id=cfm",
+    "issues": "https://github.com/MrCrayfish/MrCrayfishFurnitureMod/issues",
+    "sources": "https://github.com/MrCrayfish/MrCrayfishFurnitureMod"
+  },
+  "license": "GPL-3.0",
+  "icon": "furniture.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.mrcrayfish.furniture.FurnitureMod"],
+    "client": ["com.mrcrayfish.furniture.client.ClientHandler"]
+  },
+  "mixins": ["cfm.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}
