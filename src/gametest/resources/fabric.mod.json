@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cfm-test",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.mrcrayfish.furniture.test.FurnitureTest"
+    ]
+  },
+  "depends": {
+    "cfm": "*"
+  }
+}
