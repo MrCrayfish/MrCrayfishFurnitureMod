@@ -1,5 +1,6 @@
 package com.mrcrayfish.furniture.client.renderer.tileentity;
 
+import net.minecraft.world.phys.AABB;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -27,11 +28,18 @@ import org.jspecify.annotations.Nullable;
  */
 public class KitchenSinkBlockEntityRenderer implements BlockEntityRenderer<KitchenSinkBlockEntity, KitchenSinkBlockEntityRenderer.State>
 {
-    private static final float WIDTH = 10F * 0.0625F;
-    private static final float DEPTH = 12F * 0.0625F;
-    private static final float HEIGHT = 5F * 0.0625F;
+    private final AABB basin;
 
-    public KitchenSinkBlockEntityRenderer(BlockEntityRendererProvider.Context context) {}
+    public KitchenSinkBlockEntityRenderer(BlockEntityRendererProvider.Context context)
+    {
+        this(new AABB(2, 10, 2, 12, 15, 14));
+    }
+
+    /** @param basin the room for the fluid in pixels, in a sink that looks to the west */
+    public KitchenSinkBlockEntityRenderer(AABB basin)
+    {
+        this.basin = basin;
+    }
 
     @Override
     public State createRenderState()
@@ -60,16 +68,18 @@ public class KitchenSinkBlockEntityRenderer implements BlockEntityRenderer<Kitch
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.rotateDegrees(Axis.YP, state.rotation * -90F - 90F);
         poseStack.translate(-0.5, -0.5, -0.5);
-        float minX = 2F * 0.0625F;
-        float minZ = 2F * 0.0625F;
-        float y = 10F * 0.0625F + HEIGHT * state.level;
-        float maxU = sprite.getU(DEPTH);
-        float maxV = sprite.getV(WIDTH);
+        float minX = (float) this.basin.minX / 16F;
+        float maxX = (float) this.basin.maxX / 16F;
+        float minZ = (float) this.basin.minZ / 16F;
+        float maxZ = (float) this.basin.maxZ / 16F;
+        float y = (float) (this.basin.minY + this.basin.getYsize() * state.level) / 16F;
+        float maxU = sprite.getU(maxZ - minZ);
+        float maxV = sprite.getV(maxX - minX);
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS), (pose, consumer) -> {
             vertex(consumer, pose, state, minX, y, minZ, maxU, sprite.getV0());
-            vertex(consumer, pose, state, minX, y, minZ + DEPTH, sprite.getU0(), sprite.getV0());
-            vertex(consumer, pose, state, minX + WIDTH, y, minZ + DEPTH, sprite.getU0(), maxV);
-            vertex(consumer, pose, state, minX + WIDTH, y, minZ, maxU, maxV);
+            vertex(consumer, pose, state, minX, y, maxZ, sprite.getU0(), sprite.getV0());
+            vertex(consumer, pose, state, maxX, y, maxZ, sprite.getU0(), maxV);
+            vertex(consumer, pose, state, maxX, y, minZ, maxU, maxV);
         });
         poseStack.popPose();
     }

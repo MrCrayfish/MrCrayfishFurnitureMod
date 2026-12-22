@@ -1,5 +1,9 @@
 package com.mrcrayfish.furniture.client;
 
+import net.minecraft.world.item.ItemStack;
+import com.mrcrayfish.furniture.common.ModTags;
+import com.mrcrayfish.furniture.core.ModItems;
+import com.mrcrayfish.furniture.core.ModCreativeTabs;
 import com.mrcrayfish.furniture.Reference;
 import com.mrcrayfish.furniture.client.color.TrampolineTint;
 import com.mrcrayfish.furniture.client.event.CreativeScreenEvents;
@@ -57,7 +61,13 @@ public class ClientHandler implements ClientModInitializer
         DoorMatItem.messageScreen = ClientHandler::showDoorMatScreen;
         ClientPlayNetworking.registerGlobalReceiver(S2CMessageFlipGrill.TYPE, (message, context) -> ClientPlayHandler.handleFlipGrillMessage(message));
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(ClientEvents::drawCollisionShape);
-        CreativeScreenEvents.register();
+        CreativeScreenEvents.register(ModCreativeTabs.MAIN, ModItems.all(), () -> List.of(
+                new CreativeScreenEvents.TagFilter(ModTags.Items.GENERAL, new ItemStack(ModBlocks.CHAIR_OAK)),
+                new CreativeScreenEvents.TagFilter(ModTags.Items.STORAGE, new ItemStack(ModBlocks.CABINET_OAK)),
+                new CreativeScreenEvents.TagFilter(ModTags.Items.BEDROOM, new ItemStack(ModBlocks.DESK_OAK)),
+                new CreativeScreenEvents.TagFilter(ModTags.Items.OUTDOORS, new ItemStack(ModBlocks.MAIL_BOX_OAK)),
+                new CreativeScreenEvents.TagFilter(ModTags.Items.KITCHEN, new ItemStack(ModBlocks.KITCHEN_COUNTER_CYAN)),
+                new CreativeScreenEvents.TagFilter(ModTags.Items.ITEMS, new ItemStack(ModItems.SPATULA))));
     }
 
     private static void showDoorMatScreen(Level level, BlockPos pos)

@@ -92,9 +92,14 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player playerEntity, InteractionHand hand, BlockHitResult result)
     {
+        return useSink(stack, state, level, pos, playerEntity, hand);
+    }
+
+    /** Fills and empties a sink, by hand from the water below it. */
+    public static InteractionResult useSink(ItemStack heldItem, BlockState state, Level level, BlockPos pos, Player playerEntity, InteractionHand hand)
+    {
         if(!level.isClientSide())
         {
-            ItemStack heldItem = stack;
             if(!(level.getBlockEntity(pos) instanceof KitchenSinkBlockEntity sink))
             {
                 return InteractionResult.PASS;
@@ -102,7 +107,6 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
 
             if(heldItem.getItem() == Items.GLASS_BOTTLE)
             {
-                
                 if(sink.drain(FluidConstants.BUCKET) > 0)
                 {
                     if(!playerEntity.getAbilities().instabuild)
@@ -134,7 +138,7 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
             }
 
             BlockPos waterPos = pos.below().below();
-            if(this.isWaterSource(level, waterPos))
+            if(isWaterSource(level, waterPos))
             {
                 if(sink.fill(Fluids.WATER, FluidConstants.BUCKET) > 0)
                 {
@@ -147,10 +151,10 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
                     ((ServerLevel) level).sendParticles(ParticleTypes.FALLING_WATER, posX, posY, posZ, 10, 0.01, 0.01, 0.01, 0);
 
                     int adjacentSources = 0;
-                    adjacentSources += this.isWaterSource(level, waterPos.north()) ? 1 : 0;
-                    adjacentSources += this.isWaterSource(level, waterPos.east()) ? 1 : 0;
-                    adjacentSources += this.isWaterSource(level, waterPos.south()) ? 1 : 0;
-                    adjacentSources += this.isWaterSource(level, waterPos.west()) ? 1 : 0;
+                    adjacentSources += isWaterSource(level, waterPos.north()) ? 1 : 0;
+                    adjacentSources += isWaterSource(level, waterPos.east()) ? 1 : 0;
+                    adjacentSources += isWaterSource(level, waterPos.south()) ? 1 : 0;
+                    adjacentSources += isWaterSource(level, waterPos.west()) ? 1 : 0;
                     if(adjacentSources < 2) //If it has less then two adjacent water sources, it is not infinite and thus it should be consumed
                     {
                         level.setBlockAndUpdate(waterPos, Blocks.AIR.defaultBlockState());
@@ -161,7 +165,7 @@ public class KitchenSinkBlock extends FurnitureHorizontalBlock implements Entity
         return InteractionResult.SUCCESS;
     }
 
-    private boolean isWaterSource(Level level, BlockPos pos)
+    private static boolean isWaterSource(Level level, BlockPos pos)
     {
         return level.getFluidState(pos).getType() == Fluids.WATER;
     }

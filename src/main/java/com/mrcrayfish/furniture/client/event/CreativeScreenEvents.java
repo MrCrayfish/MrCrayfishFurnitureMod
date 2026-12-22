@@ -1,5 +1,7 @@
 package com.mrcrayfish.furniture.client.event;
 
+import java.util.function.Supplier;
+import java.util.Collection;
 import com.mrcrayfish.furniture.mixin.client.AbstractContainerScreenAccessor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -9,10 +11,6 @@ import com.google.common.collect.Lists;
 import com.mrcrayfish.furniture.Reference;
 import com.mrcrayfish.furniture.client.gui.widget.button.IconButton;
 import com.mrcrayfish.furniture.client.gui.widget.button.TagButton;
-import com.mrcrayfish.furniture.common.ModTags;
-import com.mrcrayfish.furniture.core.ModBlocks;
-import com.mrcrayfish.furniture.core.ModCreativeTabs;
-import com.mrcrayfish.furniture.core.ModItems;
 import com.mrcrayfish.furniture.item.CreativeItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -30,7 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,8 +38,12 @@ import java.util.List;
 public class CreativeScreenEvents
 {
     private static final Identifier ICONS = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/icons.png");
-    private static int startIndex;
-    private static CreativeModeTab lastTab = CreativeModeTabs.getDefaultTab();
+
+    private final CreativeModeTab tab;
+    private final Collection<Item> tabItems;
+    private final Supplier<List<TagFilter>> newFilters;
+    private int startIndex;
+    private CreativeModeTab lastTab = CreativeModeTabs.getDefaultTab();
 
     private List<TagFilter> filters;
     private List<TagButton> buttons;
@@ -53,9 +54,17 @@ public class CreativeScreenEvents
     private int guiCenterX = 0;
     private int guiCenterY = 0;
 
-    public static void register()
+    private CreativeScreenEvents(CreativeModeTab tab, Collection<Item> tabItems, Supplier<List<TagFilter>> newFilters)
     {
-        CreativeScreenEvents events = new CreativeScreenEvents();
+        this.tab = tab;
+        this.tabItems = tabItems;
+        this.newFilters = newFilters;
+    }
+
+    /** Puts buttons next to the given tab, which show the items by their tag. */
+    public static void register(CreativeModeTab tab, Collection<Item> tabItems, Supplier<List<TagFilter>> newFilters)
+    {
+        CreativeScreenEvents events = new CreativeScreenEvents(tab, tabItems, newFilters);
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> events.forgetFilters());
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             events.onScreenInit(screen);
@@ -137,7 +146,7 @@ public class CreativeScreenEvents
 
     private void onSwitchCreativeTab(CreativeModeTab tab, CreativeModeInventoryScreen screen)
     {
-        if(tab == ModCreativeTabs.MAIN)
+        if(tab == this.tab)
         {
             this.btnScrollUp.visible = true;
             this.btnScrollDown.visible = true;
@@ -220,16 +229,9 @@ public class CreativeScreenEvents
 
     private void compileItems()
     {
-        TagFilter[] filters = new TagFilter[] {
-            new TagFilter(ModTags.Items.GENERAL, new ItemStack(ModBlocks.CHAIR_OAK)),
-            new TagFilter(ModTags.Items.STORAGE, new ItemStack(ModBlocks.CABINET_OAK)),
-            new TagFilter(ModTags.Items.BEDROOM, new ItemStack(ModBlocks.DESK_OAK)),
-            new TagFilter(ModTags.Items.OUTDOORS, new ItemStack(ModBlocks.MAIL_BOX_OAK)),
-            new TagFilter(ModTags.Items.KITCHEN, new ItemStack(ModBlocks.KITCHEN_COUNTER_CYAN)),
-            new TagFilter(ModTags.Items.ITEMS, new ItemStack(ModItems.SPATULA))
-        };
+        List<TagFilter> filters = this.newFilters.get();
 
-        for(Item item : ModItems.all())
+        for(Item item : this.tabItems)
         {
             for(TagFilter filter : filters)
             {
@@ -240,8 +242,7 @@ public class CreativeScreenEvents
             }
         }
 
-        this.filters = new ArrayList<>();
-        this.filters.addAll(Arrays.asList(filters));
+        this.filters = filters;
     }
 
     /**

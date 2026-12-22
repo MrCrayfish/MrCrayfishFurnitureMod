@@ -1,5 +1,6 @@
 package com.mrcrayfish.furniture.tileentity;
 
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.mrcrayfish.furniture.core.ModBlockEntities;
 import com.mrcrayfish.furniture.util.BlockEntityUtil;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -31,7 +32,12 @@ public class KitchenSinkBlockEntity extends BlockEntity
 
     public KitchenSinkBlockEntity(BlockPos pos, BlockState state)
     {
-        super(ModBlockEntities.KITCHEN_SINK, pos, state);
+        this(ModBlockEntities.KITCHEN_SINK, pos, state);
+    }
+
+    protected KitchenSinkBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state)
+    {
+        super(type, pos, state);
     }
 
     public SingleFluidStorage getTank()

@@ -53,6 +53,8 @@ public class VoxelShapeHelper
 
     public static VoxelShape rotate(VoxelShape source, Direction direction)
     {
+        if(source.isEmpty())
+            return source;
         double[] adjustedValues = adjustValues(direction, source.min(Direction.Axis.X), source.min(Direction.Axis.Z), source.max(Direction.Axis.X), source.max(Direction.Axis.Z));
         return Shapes.box(adjustedValues[0], source.min(Direction.Axis.Y), adjustedValues[1], adjustedValues[2], source.max(Direction.Axis.Y), adjustedValues[3]);
     }
